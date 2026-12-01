@@ -601,11 +601,11 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
             {FIXED_CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
           </select>
           <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[#FAFAF8] dark:bg-[#121212] border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
-            <button type="button" onClick={() => setSelectedPricing('all')} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${selectedPricing === 'all' ? 'bg-[#FF6B35] text-white' : 'text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 hover:text-[#FF6B35]'}>Tous les prix</button>
+            <button type="button" onClick={() => setSelectedPricing('all')} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${selectedPricing === 'all' ? 'bg-[#FF6B35] text-white' : 'text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 hover:text-[#FF6B35]'}`}>Tous les prix</button>
             {(['gratuit', 'freemium', 'payant'] as const).map((tier) => {
               const meta = PRICING_META[tier];
               const active = selectedPricing === tier;
-              return <button key={tier} type="button" onClick={() => setSelectedPricing(tier)} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${active ? 'bg-[#FF6B35] text-white' : 'text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 hover:text-[#FF6B35]'}><span aria-hidden="true">{meta.dot}</span><span>{meta.label}</span></button>;
+              return <button key={tier} type="button" onClick={() => setSelectedPricing(tier)} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${active ? 'bg-[#FF6B35] text-white' : 'text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 hover:text-[#FF6B35]'}`}><span aria-hidden="true">{meta.dot}</span><span>{meta.label}</span></button>;
             })}
           </div>
           <div className="flex items-center gap-3 text-xs text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60 tabular-nums">
