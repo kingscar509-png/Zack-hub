@@ -23,7 +23,7 @@ function resolveRoute(): AppRoute {
       ? rawHash
       : window.location.pathname;
 
-  if (path === '/admin' || path.startsWith('/admin/')) {
+  if (path === '/zack-gestion-prive' || path.startsWith('/zack-gestion-prive/')) {
     return { type: 'admin' };
   }
   const siteMatch = path.match(/^\/site\/([^/]+)\/?$/);
@@ -153,7 +153,7 @@ function AppContent() {
       loading={loading}
       theme={theme}
       onToggleTheme={toggleTheme}
-      onNavigateAdmin={() => navigateToPath('/admin')}
+      onNavigateAdmin={() => navigateToPath('/zack-gestion-prive')}
       onNavigateSite={(id) => navigateToPath(`/site/${encodeURIComponent(id)}`)}
     />
   );
