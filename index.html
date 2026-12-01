@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zack Hub — Projets, idées &amp; outils</title>
+    <meta
+      name="description"
+      content="Bienvenue chez Zack. Tout ce que je crée est rassemblé au même endroit : mes projets, mes idées, mes outils."
+    />
+    <meta property="og:title" content="Zack Hub — Projets, idées &amp; outils" />
+    <meta
+      property="og:description"
+      content="Bienvenue chez Zack. Tout ce que je crée est rassemblé au même endroit : mes projets, mes idées, mes outils."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('zack-hub-theme');
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else if (saved === 'light') {
+            document.documentElement.classList.remove('dark');
+          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#FAFAF8] text-[#1F1F1F] dark:bg-[#121212] dark:text-[#E5E5E5] antialiased selection:bg-[#FF6B35]/20 selection:text-[#FF6B35]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

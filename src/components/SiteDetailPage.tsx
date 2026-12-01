@@ -1,0 +1,204 @@
+import { useEffect, useState } from 'react';
+import { ArrowLeft, ExternalLink, Pin, Sparkles } from 'lucide-react';
+import { fetchSiteById } from '../lib/firebase';
+import {
+  extractDomainLabel,
+  PRICING_META,
+  sanitizeHref,
+  type HubSite,
+} from '../types/hub';
+import { SiteFavicon } from './SiteFavicon';
+import { ThemeToggle } from './ThemeToggle';
+
+interface SiteDetailPageProps {
+  siteId: string;
+  fallbackSite?: HubSite | null;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
+  onNavigateHome: () => void;
+}
+
+export function SiteDetailPage({
+  siteId,
+  fallbackSite = null,
+  theme,
+  onToggleTheme,
+  onNavigateHome,
+}: SiteDetailPageProps) {
+  const [site, setSite] = useState<HubSite | null>(fallbackSite);
+  const [loading, setLoading] = useState(!fallbackSite);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!fallbackSite) {
+      setLoading(true);
+    }
+    setError(null);
+
+    fetchSiteById(siteId)
+      .then((found) => {
+        if (!active) return;
+        if (found) {
+          setSite(found);
+        } else if (!fallbackSite) {
+          setSite(null);
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        if (!fallbackSite) {
+          setError('Impossible de charger les détails de ce site.');
+        }
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [siteId, fallbackSite]);
+
+  const pricingInfo = site ? PRICING_META[site.pricing] || PRICING_META.gratuit : null;
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FAFAF8] text-[#1F1F1F] dark:bg-[#121212] dark:text-[#E5E5E5] transition-colors duration-200">
+      <header className="w-full border-b border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-[#FAFAF8]/90 dark:bg-[#121212]/90 backdrop-blur-sm">
+        <div className="max-w-[960px] mx-auto px-5 sm:px-8 py-4 flex items-center justify-between gap-6">
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              onNavigateHome();
+            }}
+            className="inline-flex items-center gap-2 text-sm font-medium text-[#1F1F1F] dark:text-[#E5E5E5] hover:text-[#FF6B35] transition-colors whitespace-nowrap"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Retour à Zack Hub</span>
+          </a>
+
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} variant="compact" />
+        </div>
+      </header>
+
+      <main className="flex-1 w-full max-w-[960px] mx-auto px-5 sm:px-8 py-8 sm:py-12">
+        {loading ? (
+          <div className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-8 space-y-4 animate-pulse">
+            <div className="h-14 w-14 rounded-2xl bg-[#1F1F1F]/10 dark:bg-[#E5E5E5]/10" />
+            <div className="h-8 w-2/3 rounded-lg bg-[#1F1F1F]/10 dark:bg-[#E5E5E5]/10" />
+            <div className="h-24 w-full rounded-lg bg-[#1F1F1F]/10 dark:bg-[#E5E5E5]/10" />
+          </div>
+        ) : error || !site ? (
+          <div className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-8 text-center space-y-4">
+            <h1 className="font-display text-2xl font-bold">
+              {error ? 'Erreur de chargement' : 'Site introuvable'}
+            </h1>
+            <p className="text-sm text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70">
+              {error || 'Ce site n’existe plus ou l’identifiant est incorrect.'}
+            </p>
+            <button
+              type="button"
+              onClick={onNavigateHome}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FF6B35] text-white text-sm font-semibold hover:bg-[#e85c29] cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <span>Retour</span>
+            </button>
+          </div>
+        ) : (
+          <article className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-6 sm:p-10 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
+              <div className="flex items-start gap-4 min-w-0">
+                <SiteFavicon url={site.url} name={site.name} size="lg" />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65">
+                    <span>{site.category}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="truncate">{extractDomainLabel(site.url)}</span>
+                    {site.pinned && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 font-medium text-[#FF6B35]">
+                          <Pin className="w-3 h-3" aria-hidden="true" />
+                          À la une
+                        </span>
+                      </>
+                    )}
+                    {site.is_mine && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1 font-medium text-[#FF6B35]">
+                          <Sparkles className="w-3 h-3" aria-hidden="true" />
+                          Projet de Zack
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  <h1 className="mt-1.5 font-display text-2xl sm:text-4xl font-bold tracking-tight text-balance">
+                    {site.name}
+                  </h1>
+                </div>
+              </div>
+
+              {pricingInfo && (
+                <span
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold whitespace-nowrap shrink-0 ${pricingInfo.badgeClass}`}
+                >
+                  <span aria-hidden="true">{pricingInfo.dot}</span>
+                  <span>{pricingInfo.label}</span>
+                </span>
+              )}
+            </div>
+
+            {site.description_short && (
+              <p className="text-base sm:text-lg font-medium leading-relaxed text-[#1F1F1F] dark:text-[#E5E5E5] pt-4 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
+                {site.description_short}
+              </p>
+            )}
+
+            {site.description_long && (
+              <div className="text-sm sm:text-base leading-relaxed text-[#1F1F1F]/80 dark:text-[#E5E5E5]/80 whitespace-pre-line">
+                {site.description_long}
+              </div>
+            )}
+
+            {site.tags && site.tags.length > 0 && (
+              <div className="pt-2">
+                <h2 className="text-xs font-semibold text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60 mb-2">
+                  Mots-clés
+                </h2>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-medium text-[#1F1F1F]/75 dark:text-[#E5E5E5]/75">
+                  {site.tags.map((tag, idx) => (
+                    <span key={`${tag}-${idx}`}>#{tag}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="pt-6 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 flex flex-wrap items-center justify-between gap-4">
+              <button
+                type="button"
+                onClick={onNavigateHome}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 text-sm font-medium hover:border-[#FF6B35] hover:text-[#FF6B35] transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                <span>Retour</span>
+              </button>
+
+              <a
+                href={sanitizeHref(site.url)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FF6B35] text-white text-sm font-semibold hover:bg-[#e85c29] transition-colors whitespace-nowrap"
+              >
+                <span>Visiter le site</span>
+                <ExternalLink className="w-4 h-4" aria-hidden="true" />
+              </a>
+            </div>
+          </article>
+        )}
+      </main>
+    </div>
+  );
+}

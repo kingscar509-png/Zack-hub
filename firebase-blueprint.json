@@ -1,0 +1,152 @@
+{
+  "entities": {
+    "Profile": {
+      "title": "Profile",
+      "description": "Public personal profile and hub configuration for Zack Hub (single document 'main').",
+      "type": "object",
+      "properties": {
+        "photo_url": {
+          "type": "string",
+          "description": "Public URL, local path, or compressed base64 avatar image",
+          "maxLength": 120000
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short headline bio",
+          "maxLength": 500
+        },
+        "description": {
+          "type": "string",
+          "description": "Welcome description paragraph",
+          "maxLength": 2000
+        },
+        "contact_email": {
+          "type": "string",
+          "description": "Public contact email for mailto CTA",
+          "maxLength": 200
+        },
+        "hide_login_prompt": {
+          "type": "boolean",
+          "description": "Whether the quick admin login UI is hidden from public visitors"
+        },
+        "socials": {
+          "type": "object",
+          "description": "Social links and WhatsApp contact number",
+          "properties": {
+            "twitter": { "type": "string", "maxLength": 500 },
+            "instagram": { "type": "string", "maxLength": 500 },
+            "youtube": { "type": "string", "maxLength": 500 },
+            "github": { "type": "string", "maxLength": 500 },
+            "tiktok": { "type": "string", "maxLength": 500 },
+            "whatsapp": { "type": "string", "maxLength": 60 }
+          }
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": [
+        "photo_url",
+        "name",
+        "bio",
+        "description",
+        "contact_email",
+        "hide_login_prompt",
+        "socials",
+        "updatedAt"
+      ]
+    },
+    "HubSite": {
+      "title": "HubSite",
+      "description": "Directory site card displayed on Zack Hub with category, pricing, tags, and detail page.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Site display name",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "url": {
+          "type": "string",
+          "description": "Destination URL",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "description_short": {
+          "type": "string",
+          "description": "Short summary for the 2-column card",
+          "maxLength": 300
+        },
+        "description_long": {
+          "type": "string",
+          "description": "Detailed description for /site/:id page",
+          "maxLength": 3000
+        },
+        "category": {
+          "type": "string",
+          "description": "One of the 18 fixed categories",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "pricing": {
+          "type": "string",
+          "enum": ["gratuit", "freemium", "payant"],
+          "description": "Pricing tier"
+        },
+        "tags": {
+          "type": "array",
+          "description": "List of keyword tags (max 15)"
+        },
+        "pinned": {
+          "type": "boolean",
+          "description": "Whether the site appears in the top À la une section"
+        },
+        "is_mine": {
+          "type": "boolean",
+          "description": "Whether this site is one of Zack's own projects"
+        },
+        "order": {
+          "type": "number",
+          "description": "Sort order index"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation"
+        }
+      },
+      "required": [
+        "name",
+        "url",
+        "description_short",
+        "description_long",
+        "category",
+        "pricing",
+        "tags",
+        "pinned",
+        "is_mine",
+        "order",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/profile/{profileId}": {
+      "schema": { "$ref": "#/entities/Profile" },
+      "description": "Public hub profile document (ID 'main'). Readable by anyone, writable only by verified admin kingscar509@gmail.com."
+    },
+    "/sites/{siteId}": {
+      "schema": { "$ref": "#/entities/HubSite" },
+      "description": "Public curated sites directory. Readable by anyone, writable only by verified admin kingscar509@gmail.com."
+    }
+  }
+}

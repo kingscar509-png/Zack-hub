@@ -1,0 +1,785 @@
+import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  ArrowRight,
+  Check,
+  Copy,
+  Github,
+  Instagram,
+  Lock,
+  Mail,
+  Menu,
+  MessageCircle,
+  Pin,
+  Search,
+  Sparkles,
+  X,
+  Youtube,
+} from 'lucide-react';
+import {
+  formatAuthErrorMessage,
+  isAuthorizedAdminUser,
+  signInAdminWithGoogle,
+  signOutAdmin,
+} from '../lib/firebase';
+import {
+  ADMIN_EMAIL,
+  buildWhatsAppUrl,
+  extractDomainLabel,
+  FIXED_CATEGORIES,
+  PRICING_META,
+  sanitizeHref,
+  sanitizeImageSrc,
+  type HubSite,
+  type ProfileData,
+  type SitePricing,
+} from '../types/hub';
+import { SiteFavicon } from './SiteFavicon';
+import { ThemeToggle } from './ThemeToggle';
+
+interface PublicHubProps {
+  profile: ProfileData;
+  sites: HubSite[];
+  loading: boolean;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
+  onNavigateAdmin: () => void;
+  onNavigateSite: (siteId: string) => void;
+}
+
+function XIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+    </svg>
+  );
+}
+
+function TikTokIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.2 6.34 6.34 0 0 0 9.49 21.5a6.34 6.34 0 0 0 6.34-6.34V8.71a8.21 8.21 0 0 0 4.76 1.52V6.78a4.85 4.85 0 0 1-1-.09z" />
+    </svg>
+  );
+}
+
+function SiteCard({
+  site,
+  onNavigateSite,
+}: {
+  site: HubSite;
+  onNavigateSite: (id: string) => void;
+}) {
+  const pricing = PRICING_META[site.pricing] || PRICING_META.gratuit;
+  const domain = extractDomainLabel(site.url);
+
+  return (
+    <a
+      href={`/site/${site.id}`}
+      onClick={(e) => {
+        e.preventDefault();
+        onNavigateSite(site.id);
+      }}
+      className="group flex flex-col justify-between rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 hover:border-[#FF6B35] dark:hover:border-[#FF6B35] hover:-translate-y-0.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35]"
+    >
+      <div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <SiteFavicon url={site.url} name={site.name} size="sm" />
+            <div className="min-w-0">
+              <h3 className="font-display text-lg font-semibold text-[#1F1F1F] dark:text-[#E5E5E5] group-hover:text-[#FF6B35] transition-colors truncate">
+                {site.name}
+              </h3>
+              <p className="text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 truncate">
+                {domain}
+              </p>
+            </div>
+          </div>
+
+          <span
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold whitespace-nowrap shrink-0 ${pricing.badgeClass}`}
+          >
+            <span aria-hidden="true">{pricing.dot}</span>
+            <span>{pricing.label}</span>
+          </span>
+        </div>
+
+        {site.description_short && (
+          <p className="mt-3.5 text-sm leading-relaxed text-[#1F1F1F]/75 dark:text-[#E5E5E5]/75 line-clamp-2">
+            {site.description_short}
+          </p>
+        )}
+      </div>
+
+      <div className="mt-4 pt-3 border-t border-[#1F1F1F]/8 dark:border-[#E5E5E5]/8 flex items-center justify-between gap-3 text-xs">
+        <div className="flex items-center gap-2 text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65 truncate">
+          <span className="font-medium">{site.category}</span>
+          {site.is_mine && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1 font-medium text-[#FF6B35]">
+                <Sparkles className="w-3 h-3" aria-hidden="true" />
+                Mon projet
+              </span>
+            </>
+          )}
+        </div>
+
+        <span className="inline-flex items-center gap-1 font-medium text-[#FF6B35] whitespace-nowrap shrink-0">
+          <span>Détails</span>
+          <ArrowRight
+            className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"
+            aria-hidden="true"
+          />
+        </span>
+      </div>
+    </a>
+  );
+}
+
+export function PublicHub({
+  profile,
+  sites,
+  loading,
+  theme,
+  onToggleTheme,
+  onNavigateAdmin,
+  onNavigateSite,
+}: PublicHubProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [loginError, setLoginError] = useState<{
+    message: string;
+    isNetworkOrFrameIssue: boolean;
+  } | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedPricing, setSelectedPricing] = useState<'all' | SitePricing>('all');
+
+  const safePhoto = sanitizeImageSrc(profile.photo_url);
+  const initials = (profile.name || 'Z').trim().charAt(0).toUpperCase();
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [safePhoto]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
+
+  const handleCopySiteUrl = async () => {
+    const urlToCopy = window.location.origin + '/';
+    try {
+      await navigator.clipboard.writeText(urlToCopy);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = urlToCopy;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    }
+  };
+
+  const handleQuickGoogleLogin = async () => {
+    setLoginError(null);
+    setSigningIn(true);
+    try {
+      const user = await signInAdminWithGoogle();
+      if (!isAuthorizedAdminUser(user)) {
+        await signOutAdmin();
+        setLoginError({
+          message: `Accès refusé : seul le compte ${ADMIN_EMAIL} est autorisé.`,
+          isNetworkOrFrameIssue: false,
+        });
+        return;
+      }
+      setMenuOpen(false);
+      onNavigateAdmin();
+    } catch (err) {
+      setLoginError(formatAuthErrorMessage(err));
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const filteredSites = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return sites.filter((site) => {
+      if (selectedCategory !== 'all' && site.category !== selectedCategory) {
+        return false;
+      }
+      if (selectedPricing !== 'all' && site.pricing !== selectedPricing) {
+        return false;
+      }
+      if (!q) return true;
+      const haystack = [
+        site.name,
+        site.description_short,
+        site.description_long,
+        site.category,
+        ...(site.tags || []),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [sites, searchQuery, selectedCategory, selectedPricing]);
+
+  const pinnedSites = useMemo(
+    () => filteredSites.filter((s) => s.pinned),
+    [filteredSites]
+  );
+
+  const regularSites = useMemo(
+    () => filteredSites.filter((s) => !s.pinned),
+    [filteredSites]
+  );
+
+  const socialItems = [
+    {
+      key: 'twitter',
+      label: 'X / Twitter',
+      url: profile.socials.twitter,
+      icon: <XIcon className="w-4 h-4" />,
+    },
+    {
+      key: 'instagram',
+      label: 'Instagram',
+      url: profile.socials.instagram,
+      icon: <Instagram className="w-4 h-4" aria-hidden="true" />,
+    },
+    {
+      key: 'tiktok',
+      label: 'TikTok',
+      url: profile.socials.tiktok,
+      icon: <TikTokIcon className="w-4 h-4" />,
+    },
+    {
+      key: 'youtube',
+      label: 'YouTube',
+      url: profile.socials.youtube,
+      icon: <Youtube className="w-4 h-4" aria-hidden="true" />,
+    },
+    {
+      key: 'github',
+      label: 'GitHub',
+      url: profile.socials.github,
+      icon: <Github className="w-4 h-4" aria-hidden="true" />,
+    },
+  ].filter((item) => item.url && item.url.trim().length > 0);
+
+  const mailtoHref = profile.contact_email
+    ? `mailto:${profile.contact_email.trim()}?subject=${encodeURIComponent('Contact depuis Zack Hub')}`
+    : '#';
+
+  const whatsappNumber = (profile.socials.whatsapp || '').trim();
+  const whatsappHref = whatsappNumber ? buildWhatsAppUrl(whatsappNumber) : '#';
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FAFAF8] text-[#1F1F1F] dark:bg-[#121212] dark:text-[#E5E5E5] transition-colors duration-200">
+      {/* Top Bar Contract: 3 zones */}
+      <header className="w-full border-b border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-[#FAFAF8]/90 dark:bg-[#121212]/90 backdrop-blur-sm sticky top-0 z-30">
+        <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-8">
+          <a
+            href="/"
+            className="font-display text-lg font-bold tracking-tight text-[#1F1F1F] dark:text-[#E5E5E5] whitespace-nowrap shrink-0 hover:text-[#FF6B35] transition-colors"
+          >
+            Zack Hub
+          </a>
+
+          <nav
+            aria-label="Navigation principale"
+            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70"
+          >
+            <a
+              href="#identite"
+              className="hover:text-[#FF6B35] transition-colors whitespace-nowrap shrink-0"
+            >
+              Profil
+            </a>
+            {pinnedSites.length > 0 && (
+              <a
+                href="#a-la-une"
+                className="hover:text-[#FF6B35] transition-colors whitespace-nowrap shrink-0"
+              >
+                À la une
+              </a>
+            )}
+            <a
+              href="#catalogue"
+              className="hover:text-[#FF6B35] transition-colors whitespace-nowrap shrink-0"
+            >
+              Tous les sites
+            </a>
+          </nav>
+
+          <div className="shrink-0">
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Ouvrir le menu contact et options"
+              aria-expanded={menuOpen}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm font-medium hover:border-[#FF6B35] hover:text-[#FF6B35] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35]"
+            >
+              <Menu className="w-4 h-4 text-[#FF6B35]" aria-hidden="true" />
+              <span>Menu</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Slide-over Hamburger Drawer (Contact, Socials, Copy URL, Theme, Quick Admin Login) */}
+      <AnimatePresence>
+        {menuOpen && (
+          <div className="fixed inset-0 z-50 flex justify-end">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => setMenuOpen(false)}
+              className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+              aria-hidden="true"
+            />
+
+            <motion.aside
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              aria-label="Menu contact et paramètres"
+              className="relative z-10 w-full max-w-sm h-full overflow-y-auto bg-[#FAFAF8] dark:bg-[#141414] border-l border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 p-6 flex flex-col gap-6"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
+                <span className="font-display text-lg font-bold">
+                  Contact &amp; Options
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(false)}
+                  aria-label="Fermer le menu"
+                  className="p-2 rounded-xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 hover:border-[#FF6B35] hover:text-[#FF6B35] transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              {/* Contact Direct */}
+              <div className="space-y-3">
+                <h2 className="font-display text-sm font-semibold">
+                  Contacter Zack
+                </h2>
+                <a
+                  href={mailtoHref}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#FF6B35] text-white text-sm font-semibold hover:bg-[#e85c29] transition-colors whitespace-nowrap"
+                >
+                  <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Contacter par email</span>
+                </a>
+
+                {whatsappNumber && (
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm font-medium hover:border-[#FF6B35] hover:text-[#FF6B35] transition-colors whitespace-nowrap"
+                  >
+                    <MessageCircle
+                      className="w-4 h-4 text-[#FF6B35] shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>WhatsApp · {whatsappNumber}</span>
+                  </a>
+                )}
+              </div>
+
+              {/* Réseaux Sociaux */}
+              <div className="space-y-3 pt-4 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
+                <h2 className="font-display text-sm font-semibold">
+                  Réseaux sociaux
+                </h2>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {socialItems.length > 0 ? (
+                    socialItems.map((social) => (
+                      <a
+                        key={social.key}
+                        href={sanitizeHref(social.url)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={social.label}
+                        title={social.label}
+                        className="w-11 h-11 rounded-xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-white dark:bg-[#191919] flex items-center justify-center hover:border-[#FF6B35] hover:text-[#FF6B35] transition-colors"
+                      >
+                        {social.icon}
+                      </a>
+                    ))
+                  ) : (
+                    <span className="text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">
+                      Aucun réseau renseigné.
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Partage & Apparence */}
+              <div className="space-y-2.5 pt-4 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
+                <h2 className="font-display text-sm font-semibold mb-1">
+                  Partage &amp; Apparence
+                </h2>
+                <button
+                  type="button"
+                  onClick={handleCopySiteUrl}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm font-medium hover:border-[#FF6B35] hover:text-[#FF6B35] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {copied ? (
+                    <>
+                      <Check
+                        className="w-4 h-4 text-[#FF6B35]"
+                        aria-hidden="true"
+                      />
+                      <span className="text-[#FF6B35]">Lien du site copié !</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4" aria-hidden="true" />
+                      <span>Copier le lien du site</span>
+                    </>
+                  )}
+                </button>
+
+                <ThemeToggle
+                  theme={theme}
+                  onToggle={onToggleTheme}
+                  variant="full"
+                />
+              </div>
+
+              {/* Admin Login inside Drawer (hidden when hide_login_prompt is true) */}
+              {!profile.hide_login_prompt && (
+                <div className="space-y-3 pt-4 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 mt-auto">
+                  <div className="flex items-center gap-2">
+                    <Lock
+                      className="w-4 h-4 text-[#FF6B35]"
+                      aria-hidden="true"
+                    />
+                    <h2 className="font-display text-sm font-semibold">
+                      Espace Administrateur
+                    </h2>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={handleQuickGoogleLogin}
+                      disabled={signingIn}
+                      className="w-full px-4 py-2.5 rounded-xl bg-[#1F1F1F] dark:bg-[#E5E5E5] text-[#FAFAF8] dark:text-[#121212] text-sm font-semibold hover:bg-[#FF6B35] dark:hover:bg-[#FF6B35] dark:hover:text-white transition-colors cursor-pointer"
+                    >
+                      {signingIn ? 'Connexion...' : 'Connexion Google Admin'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onNavigateAdmin();
+                      }}
+                      className="w-full px-4 py-2 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 text-xs font-medium hover:border-[#FF6B35] hover:text-[#FF6B35] transition-colors cursor-pointer"
+                    >
+                      Ouvrir la page /admin
+                    </button>
+                  </div>
+
+                  {loginError && (
+                    <div
+                      role="alert"
+                      className="p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-xs text-red-600 dark:text-red-400 space-y-2"
+                    >
+                      <p>{loginError.message}</p>
+                      {loginError.isNetworkOrFrameIssue && (
+                        <a
+                          href={`${window.location.origin}/admin`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-block font-semibold underline text-[#FF6B35]"
+                        >
+                          Ouvrir /admin dans un nouvel onglet
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Main Content: Spacious Identity Header + Full-Width 2-Column Site Directory */}
+      <main className="flex-1 w-full max-w-[1180px] mx-auto px-5 sm:px-8 py-7 sm:py-10 space-y-8">
+        {/* Compact Identity Hero Banner (leaves full width for the 2-column sites list!) */}
+        <section
+          id="identite"
+          className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-6 sm:p-7"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-5 flex items-center gap-4 sm:gap-5">
+              <div className="relative w-20 h-20 sm:w-22 sm:h-22 rounded-full overflow-hidden shrink-0 border-2 border-[#FF6B35]/35 bg-[#F2F1ED] dark:bg-[#242424] flex items-center justify-center">
+                {!imgFailed ? (
+                  <img
+                    src={safePhoto}
+                    alt={`Portrait de ${profile.name}`}
+                    referrerPolicy="no-referrer"
+                    onError={() => setImgFailed(true)}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="font-display text-2xl font-bold text-[#FF6B35]">
+                    {initials}
+                  </span>
+                )}
+              </div>
+
+              <div className="min-w-0">
+                <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-balance">
+                  {profile.name}
+                </h1>
+                <p className="mt-1 text-sm font-medium text-[#1F1F1F]/80 dark:text-[#E5E5E5]/80">
+                  {profile.bio}
+                </p>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 lg:border-l lg:border-[#1F1F1F]/10 dark:lg:border-[#E5E5E5]/10 lg:pl-6">
+              <p className="text-sm sm:text-[15px] leading-relaxed text-[#1F1F1F]/75 dark:text-[#E5E5E5]/75">
+                {profile.description}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Search & 2 Filters Bar (Catégorie 18 + Prix 3) */}
+        <section
+          aria-label="Recherche et filtres des sites"
+          className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-4 sm:p-5 space-y-4"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            {/* Search Bar */}
+            <div className="md:col-span-7 relative">
+              <Search
+                className="w-4 h-4 text-[#1F1F1F]/45 dark:text-[#E5E5E5]/45 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Rechercher un site par nom, description ou mot-clé..."
+                aria-label="Rechercher un site"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#FF6B35]"
+              />
+            </div>
+
+            {/* Filter 1: 18 Categories */}
+            <div className="md:col-span-5">
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                aria-label="Filtrer par catégorie"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#FF6B35]"
+              >
+                <option value="all">Toutes les catégories (18)</option>
+                {FIXED_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Filter 2: 3 Pricing Tiers + Result Count */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[#FAFAF8] dark:bg-[#121212] border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
+              <button
+                type="button"
+                onClick={() => setSelectedPricing('all')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  selectedPricing === 'all'
+                    ? 'bg-[#FF6B35] text-white'
+                    : 'text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 hover:text-[#FF6B35]'
+                }`}
+              >
+                Tous les prix
+              </button>
+              {(['gratuit', 'freemium', 'payant'] as const).map((tier) => {
+                const meta = PRICING_META[tier];
+                const active = selectedPricing === tier;
+                return (
+                  <button
+                    key={tier}
+                    type="button"
+                    onClick={() => setSelectedPricing(tier)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-[#FF6B35] text-white'
+                        : 'text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 hover:text-[#FF6B35]'
+                    }`}
+                  >
+                    <span aria-hidden="true">{meta.dot}</span>
+                    <span>{meta.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-3 text-xs text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60 tabular-nums">
+              <span>
+                {filteredSites.length}{' '}
+                {filteredSites.length > 1 ? 'sites affichés' : 'site affiché'}
+              </span>
+              {(searchQuery ||
+                selectedCategory !== 'all' ||
+                selectedPricing !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedCategory('all');
+                    setSelectedPricing('all');
+                  }}
+                  className="text-[#FF6B35] font-medium hover:underline cursor-pointer"
+                >
+                  Réinitialiser
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Section "À la une" (Pinned Sites in 2 Columns) */}
+        {pinnedSites.length > 0 && (
+          <section id="a-la-une" className="space-y-4">
+            <div className="flex items-center gap-2 px-1">
+              <Pin className="w-4 h-4 text-[#FF6B35]" aria-hidden="true" />
+              <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">
+                À la une
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {pinnedSites.map((site) => (
+                <SiteCard
+                  key={site.id}
+                  site={site}
+                  onNavigateSite={onNavigateSite}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Main 2-Column Sites List */}
+        <section id="catalogue" className="space-y-4">
+          <div className="flex items-baseline justify-between px-1">
+            <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">
+              {pinnedSites.length > 0 ? 'Autres sites & outils' : 'Explorer les sites'}
+            </h2>
+            <span className="text-xs font-medium text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 tabular-nums">
+              {regularSites.length}{' '}
+              {regularSites.length > 1 ? 'résultats' : 'résultat'}
+            </span>
+          </div>
+
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {[1, 2, 3, 4].map((skeleton) => (
+                <div
+                  key={skeleton}
+                  className="h-40 rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-6 animate-pulse"
+                />
+              ))}
+            </div>
+          ) : filteredSites.length === 0 ? (
+            <div className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-8 text-center space-y-2">
+              <p className="text-sm font-medium">
+                Aucun site ne correspond à votre recherche ou vos filtres.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('all');
+                  setSelectedPricing('all');
+                }}
+                className="text-xs font-semibold text-[#FF6B35] hover:underline cursor-pointer"
+              >
+                Afficher tous les sites
+              </button>
+            </div>
+          ) : regularSites.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {regularSites.map((site) => (
+                <SiteCard
+                  key={site.id}
+                  site={site}
+                  onNavigateSite={onNavigateSite}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-6 text-center text-xs text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65">
+              Tous les résultats correspondants sont affichés dans « À la une » ci-dessus.
+            </div>
+          )}
+        </section>
+      </main>
+
+      {/* Minimal Footer */}
+      <footer className="w-full border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 mt-auto">
+        <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60">
+          <span>
+            © {new Date().getFullYear()} {profile.name} · Tous droits réservés
+          </span>
+          {!profile.hide_login_prompt && (
+            <a
+              href="/admin"
+              onClick={(e) => {
+                e.preventDefault();
+                onNavigateAdmin();
+              }}
+              className="hover:text-[#FF6B35] transition-colors whitespace-nowrap"
+            >
+              Administration
+            </a>
+          )}
+        </div>
+      </footer>
+    </div>
+  );
+}
