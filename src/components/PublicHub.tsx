@@ -679,7 +679,6 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                 <SiteCard
                   key={site.id}
                   site={site}
-                  onNavigateSite={onNavigateSite}
                 />
               ))}
             </div>
