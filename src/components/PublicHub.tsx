@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
   Check,
@@ -356,26 +355,17 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
       </header>
 
       {/* Slide-over Hamburger Drawer (Contact, Socials, Copy URL, Theme, Quick Admin Login) */}
-      <AnimatePresence>
-        {menuOpen && (
+      {menuOpen && (
           <div className="fixed inset-0 z-50 flex justify-end">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
+            <div
               onClick={() => setMenuOpen(false)}
-              className="fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+              className="fixed inset-0 bg-black/45 backdrop-blur-[2px] zack-drawer-backdrop"
               aria-hidden="true"
             />
 
-            <motion.aside
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            <aside
               aria-label="Menu contact et paramètres"
-              className="relative z-10 w-full max-w-sm h-full overflow-y-auto bg-[#FAFAF8] dark:bg-[#141414] border-l border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 p-6 flex flex-col gap-6"
+              className="relative z-10 w-full max-w-sm h-full overflow-y-auto bg-[#FAFAF8] dark:bg-[#141414] border-l border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 p-6 flex flex-col gap-6 zack-drawer-panel"
             >
               <div className="flex items-center justify-between pb-4 border-b border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
                 <span className="font-display text-lg font-bold">
@@ -557,10 +547,9 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                   )}
                 </div>
               )}
-            </motion.aside>
+            </aside>
           </div>
         )}
-      </AnimatePresence>
 
       {/* Main search-first homepage */}
       <main className="flex-1 w-full max-w-[1180px] mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-10 space-y-8">
