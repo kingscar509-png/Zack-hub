@@ -228,7 +228,6 @@ export function PublicHub({
   }, [visibleSponsors, searchQuery, selectedCategory]);
 
   const isSearching = Boolean(searchQuery.trim() || selectedCategory !== 'all' || selectedPricing !== 'all');
-  const featuredSite = !isSearching ? pinnedSites[0] : undefined;
 
   const pinnedSites = useMemo(
     () => filteredSites.filter((s) => s.pinned),
@@ -239,6 +238,8 @@ export function PublicHub({
     () => filteredSites.filter((s) => !s.pinned),
     [filteredSites]
   );
+
+  const featuredSite = !isSearching ? pinnedSites[0] : undefined;
 
   const socialItems = [
     {
@@ -411,10 +412,10 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
               {/* Explorer Zack Hub */}
               <nav aria-label="Explorer Zack Hub" className="space-y-3 rounded-xl border border-[#FF6B35]/20 bg-white dark:bg-[#191919] p-3.5">
                 <h2 className="font-display text-sm font-semibold">Explorer Zack Hub</h2>
-                <a href="#a-la-une" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-[#FF6B35]/8 hover:text-[#FF6B35]">
+                <a href="#a-la-une" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-[#FF6B35]/8 hover:text-[#FF6B35]">
                   <Pin className="w-4 h-4" /> Les pépites du web haïtien
                 </a>
-                <a href="#pepite-a-decouvrir" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-[#FF6B35]/8 hover:text-[#FF6B35]">
+                <a href="#pepite-a-decouvrir" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-[#FF6B35]/8 hover:text-[#FF6B35]">
                   <Sparkles className="w-4 h-4" /> La pépite à découvrir
                 </a>
                 <details className="rounded-lg px-2.5 py-2">
@@ -689,7 +690,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
         )}
 
         {/* Section "À la une" (Pinned Sites in 2 Columns) */}
-        {pinnedSites.length > 0 && (
+        {pinnedSites.some((site) => isSearching || site.id !== featuredSite?.id) && (
           <section id="a-la-une" className="space-y-4">
             <div className="flex items-center gap-2 px-1">
               <Pin className="w-4 h-4 text-[#FF6B35]" aria-hidden="true" />
