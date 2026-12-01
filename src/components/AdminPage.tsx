@@ -553,7 +553,7 @@ export function AdminPage({
                   </h2>
                   <p className="mt-1 text-xs leading-relaxed text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70">
                     {profile.hide_login_prompt
-                      ? 'Masquée : la boîte de connexion dans le menu est cachée aux visiteurs. Tapez /admin à la fin de l’URL pour revenir ici.'
+                      ? 'Masquée : la boîte de connexion dans le menu est cachée aux visiteurs. Accédez à la page privée /zack-gestion-prive pour revenir ici.'
                       : 'Visible : le bouton de connexion apparaît dans le menu. Activez le masquage et cliquez sur Sauvegarder pour protéger l’accès.'}
                   </p>
                 </div>
