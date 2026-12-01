@@ -511,7 +511,7 @@ export function PublicHub({
                       }}
                       className="w-full px-4 py-2 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 text-xs font-medium hover:border-[#FF6B35] hover:text-[#FF6B35] transition-colors cursor-pointer"
                     >
-                      Ouvrir la page /admin
+                      Ouvrir la page privée
                     </button>
                   </div>
 
@@ -528,7 +528,7 @@ export function PublicHub({
                           rel="noopener noreferrer"
                           className="inline-block font-semibold underline text-[#FF6B35]"
                         >
-                          Ouvrir /admin dans un nouvel onglet
+                          Ouvrir la connexion privée dans un nouvel onglet
                         </a>
                       )}
                     </div>
@@ -768,7 +768,7 @@ export function PublicHub({
           </span>
           {!profile.hide_login_prompt && (
             <a
-              href="/admin"
+              href="/zack-gestion-prive"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigateAdmin();
