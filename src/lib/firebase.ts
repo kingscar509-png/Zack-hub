@@ -16,10 +16,11 @@ import {
   deleteDoc,
   doc,
   getDoc,
-  getDocFromServer,
   getDocs,
   getFirestore,
   initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   onSnapshot,
   orderBy,
   query,
@@ -51,7 +52,14 @@ let firestoreInstance: Firestore;
 try {
   firestoreInstance = initializeFirestore(
     app,
-    { experimentalForceLongPolling: true },
+    {
+      // Use the standard transport unless the network requires long polling.
+      experimentalAutoDetectLongPolling: true,
+      // Keep the public catalog available on repeat visits and weak connections.
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    },
     firebaseConfig.firestoreDatabaseId
   );
 } catch {
@@ -130,21 +138,6 @@ export function handleFirestoreError(
   console.error('Firestore Error: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
 }
-
-export async function testConnection(): Promise<void> {
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      error.message.includes('the client is offline')
-    ) {
-      console.error('Please check your Firebase configuration.');
-    }
-  }
-}
-
-testConnection();
 
 export function isAuthorizedAdminUser(user?: User | null): boolean {
   if (!user) return false;
