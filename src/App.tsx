@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PublicHub } from './components/PublicHub';
-import { subscribeHubProfile, subscribeHubSites, subscribeActiveSponsoredSites } from './lib/firebase';
+import { subscribeHubProfile, subscribeHubSites, subscribeActiveSponsoredSites } from './lib/firebasePublic';
 import {
   DEFAULT_PROFILE,
   type HubSite,
