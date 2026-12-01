@@ -131,7 +131,7 @@ export function SponsoredAdminPanel() {
     { key: 'instagram', label: 'Instagram', placeholder: 'Lien du compte' },
     { key: 'tiktok', label: 'TikTok', placeholder: 'Lien du compte' },
     { key: 'telegram', label: 'Telegram', placeholder: 'Lien ou nom public' },
-    { key: 'other', label: 'Autre contact', placeholder: 'Autre réseau ou moyen de contact' },
+    { key: 'other', label: 'Autre lien de contact', placeholder: 'https://...' },
   ];
 
   return (
