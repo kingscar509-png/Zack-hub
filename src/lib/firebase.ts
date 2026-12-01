@@ -33,7 +33,6 @@ import firebaseConfig from '../../firebase-applet-config.json';
 import {
   ADMIN_EMAIL,
   DEFAULT_PROFILE,
-  DEFAULT_SITES,
   FIXED_CATEGORIES,
   type HubSite,
   type ProfileData,
@@ -326,7 +325,7 @@ export function subscribeHubSites(
     sitesQuery,
     (snapshot) => {
       if (snapshot.empty) {
-        onData(DEFAULT_SITES);
+        onData([]);
         return;
       }
       const items: HubSite[] = snapshot.docs.map((docSnap, idx) =>
@@ -348,19 +347,16 @@ export async function fetchSiteById(siteId: string): Promise<HubSite | null> {
   if (!siteId) return null;
 
   if (siteId.startsWith('temp-')) {
-    return DEFAULT_SITES.find((s) => s.id === siteId) || null;
+    return null;
   }
 
   try {
     const snap = await getDoc(doc(db, 'sites', siteId));
     if (!snap.exists()) {
-      return DEFAULT_SITES.find((s) => s.id === siteId) || null;
+      return null;
     }
     return mapDocToSite(snap.id, snap.data(), 0);
   } catch (error) {
-    // Fallback to starter list if unauthenticated offline or transient issue
-    const fallback = DEFAULT_SITES.find((s) => s.id === siteId);
-    if (fallback) return fallback;
     handleFirestoreError(error, OperationType.GET, `sites/${siteId}`);
   }
 }
