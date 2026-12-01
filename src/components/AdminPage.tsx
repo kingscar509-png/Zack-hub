@@ -343,6 +343,11 @@ export function AdminPage({
       .join(' ').toLowerCase().includes(query);
   });
 
+  const filteredAdminSitesWithIndex = filteredAdminSites.map((site) => ({
+    site,
+    index: sites.findIndex((item) => item.id === site.id),
+  }));
+
   const currentUrl =
     typeof window !== 'undefined' ? window.location.href : '/zack-gestion-prive';
 
@@ -810,20 +815,17 @@ export function AdminPage({
                     <p className="text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">{filteredAdminSites.length} résultat(s)</p>
                     {filteredAdminSites.length === 0 ? (
                       <div className="rounded-xl border border-dashed border-[#1F1F1F]/20 dark:border-[#E5E5E5]/20 p-6 text-center text-sm text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60">Aucun site ne correspond à cette recherche.</div>
-                    ) : filteredAdminSites.map((site) => {
-                      const index = sites.findIndex((item) => item.id === site.id);
-                      const expanded = expandedSiteIds.includes(site.id);
-                      return (
+                    ) : filteredAdminSitesWithIndex.map(({ site, index }) => (
                       <div
                         key={site.id}
                         className="rounded-xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-[#FAFAF8] dark:bg-[#121212] p-4 sm:p-5 space-y-3.5"
                       >
-                        <button type="button" onClick={() => setExpandedSiteIds((prev) => prev.includes(site.id) ? prev.filter((id) => id !== site.id) : [...prev, site.id])} aria-expanded={expanded} className="w-full flex items-center gap-3 text-left">
+                        <button type="button" onClick={() => setExpandedSiteIds((prev) => prev.includes(site.id) ? prev.filter((id) => id !== site.id) : [...prev, site.id])} aria-expanded={expandedSiteIds.includes(site.id)} className="w-full flex items-center gap-3 text-left">
                           <SiteFavicon url={site.url} name={site.name} size="sm" />
                           <span className="min-w-0 flex-1"><span className="block text-sm font-semibold truncate">{site.name}</span><span className="block mt-0.5 text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 truncate">{site.category}</span>
-                          <span className="text-xs font-medium text-[#FF6B35]">{expanded ? 'Fermer' : 'Modifier'}</span>
+                          <span className="text-xs font-medium text-[#FF6B35]">{expandedSiteIds.includes(site.id) ? 'Fermer' : 'Modifier'}</span>
                         </button>
-                        {expanded && (
+                        {expandedSiteIds.includes(site.id) && (
                           <div className="space-y-3.5 pt-3 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
                         {/* Card Top Actions */}
                         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1042,8 +1044,7 @@ export function AdminPage({
                           </div>
                         )}
                       </div>
-                    );
-                    })}
+                    ))}
                   </div>
                 )}
               </section>
