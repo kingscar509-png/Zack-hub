@@ -6,7 +6,6 @@ import { SiteDetailPage } from './components/SiteDetailPage';
 import { subscribeHubProfile, subscribeHubSites } from './lib/firebase';
 import {
   DEFAULT_PROFILE,
-  DEFAULT_SITES,
   type HubSite,
   type ProfileData,
 } from './types/hub';
@@ -59,7 +58,7 @@ function AppContent() {
   const [route, setRoute] = useState<AppRoute>(resolveRoute);
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [profile, setProfile] = useState<ProfileData>(DEFAULT_PROFILE);
-  const [sites, setSites] = useState<HubSite[]>(DEFAULT_SITES);
+  const [sites, setSites] = useState<HubSite[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
