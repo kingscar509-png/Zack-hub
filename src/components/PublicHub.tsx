@@ -80,20 +80,12 @@ function TikTokIcon({ className = 'w-4 h-4' }: { className?: string }) {
   );
 }
 
-function SiteCard({
-  site,
-  onNavigateSite,
-}: {
-  site: HubSite;
-  onNavigateSite: (id: string) => void;
-}) {
+function SiteCard({ site }: { site: HubSite }) {
   return (
     <a
-      href={`/site/${site.id}`}
-      onClick={(e) => {
-        e.preventDefault();
-        onNavigateSite(site.id);
-      }}
+      href={sanitizeHref(site.url)}
+      target="_blank"
+      rel="noopener noreferrer"
       className="group flex items-center gap-3 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] px-3.5 py-3 hover:border-[#FF6B35] hover:bg-[#FF6B35]/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35]"
     >
       <SiteFavicon url={site.url} name={site.name} size="sm" />
@@ -568,56 +560,29 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
         )}
       </AnimatePresence>
 
-      {/* Main Content: Spacious Identity Header + Full-Width 2-Column Site Directory */}
-      <main className="flex-1 w-full max-w-[1180px] mx-auto px-5 sm:px-8 py-7 sm:py-10 space-y-8">
-        {/* Compact Identity Hero Banner (leaves full width for the 2-column sites list!) */}
-        <section
-          id="identite"
-          className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-6 sm:p-7"
-        >
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-            <div className="lg:col-span-5 flex items-center gap-4 sm:gap-5">
-              <div className="relative w-20 h-20 sm:w-22 sm:h-22 rounded-full overflow-hidden shrink-0 border-2 border-[#FF6B35]/35 bg-[#F2F1ED] dark:bg-[#242424] flex items-center justify-center">
-                {!profileLoading && !imgFailed ? (
-                  <img
-                    src={safePhoto}
-                    alt={`Portrait de ${profile.name}`}
-                    referrerPolicy="no-referrer"
-                    onError={() => setImgFailed(true)}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span className="font-display text-2xl font-bold text-[#FF6B35]">
-                    {initials}
-                  </span>
-                )}
-              </div>
-
-              <div className="min-w-0">
-                <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-balance">
-                  {profile.name}
-                </h1>
-                <p className="mt-1 text-sm font-medium text-[#1F1F1F]/80 dark:text-[#E5E5E5]/80">
-                  {profile.bio}
-                </p>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7 lg:border-l lg:border-[#1F1F1F]/10 dark:lg:border-[#E5E5E5]/10 lg:pl-6">
-              <p className="text-sm sm:text-[15px] leading-relaxed text-[#1F1F1F]/75 dark:text-[#E5E5E5]/75">
-                {profile.description}
-              </p>
-            </div>
+      {/* Main search-first homepage */}
+      <main className="flex-1 w-full max-w-[1180px] mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-10 space-y-8">
+        <section aria-label="Recherche Zack" className="mx-auto w-full max-w-3xl text-center space-y-5">
+          <h1 className="font-display text-6xl sm:text-8xl font-extrabold tracking-tight text-[#FF6B35]">ZACK</h1>
+          <p className="text-base sm:text-xl font-medium text-[#1F1F1F]/75 dark:text-[#E5E5E5]/75">
+            Le petit moteur de recherche pour les sites haïtiens.
+          </p>
+          <div className="relative w-full">
+            <Search className="w-5 h-5 text-[#1F1F1F]/45 dark:text-[#E5E5E5]/45 absolute left-5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Que recherchez-vous sur le web haïtien ?"
+              aria-label="Rechercher un site haïtien"
+              autoComplete="off"
+              className="w-full pl-14 pr-5 py-5 sm:py-6 rounded-full border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-base sm:text-lg shadow-md focus:outline-none focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/20"
+            />
           </div>
+          <p className="text-xs sm:text-sm text-[#1F1F1F]/50 dark:text-[#E5E5E5]/50">
+            Explorez les sites, services et projets haïtiens.
+          </p>
         </section>
-
-        <section aria-label="Pour toi" className="flex justify-end -mb-3">
-          <button type="button" onClick={() => { setSponsorOfferOpen(true); setMenuOpen(true); }} className="inline-flex items-center gap-2 rounded-xl bg-[#FF6B35] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-[#e85c29] hover:shadow-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35] focus-visible:ring-offset-2">
-            <Sparkles className="w-4 h-4" aria-hidden="true" />
-            Faire connaître mon projet
-          </button>
-        </section>
-
         {visibleSponsors.length > 0 && (
           <section id="sites-sponsorises" className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-2 px-1">
@@ -630,102 +595,22 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
 
 
 
-        {/* Search & 2 Filters Bar (Catégorie 18 + Prix 3) */}
-        <section
-          aria-label="Recherche et filtres des sites"
-          className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-4 sm:p-5 space-y-4"
-        >
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-            {/* Search Bar */}
-            <div className="md:col-span-7 relative">
-              <Search
-                className="w-4 h-4 text-[#1F1F1F]/45 dark:text-[#E5E5E5]/45 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Rechercher un site par nom, description ou mot-clé..."
-                aria-label="Rechercher un site"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#FF6B35]"
-              />
-            </div>
-
-            {/* Filter 1: 18 Categories */}
-            <div className="md:col-span-5">
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                aria-label="Filtrer par catégorie"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#FF6B35]"
-              >
-                <option value="all">Toutes les catégories (18)</option>
-                {FIXED_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <section aria-label="Filtres du catalogue" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
+          <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} aria-label="Filtrer par catégorie" className="min-w-[190px] flex-1 px-3.5 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#FF6B35]">
+            <option value="all">Toutes les catégories</option>
+            {FIXED_CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
+          </select>
+          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[#FAFAF8] dark:bg-[#121212] border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
+            <button type="button" onClick={() => setSelectedPricing('all')} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${selectedPricing === 'all' ? 'bg-[#FF6B35] text-white' : 'text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 hover:text-[#FF6B35]'}>Tous les prix</button>
+            {(['gratuit', 'freemium', 'payant'] as const).map((tier) => {
+              const meta = PRICING_META[tier];
+              const active = selectedPricing === tier;
+              return <button key={tier} type="button" onClick={() => setSelectedPricing(tier)} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${active ? 'bg-[#FF6B35] text-white' : 'text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 hover:text-[#FF6B35]'}><span aria-hidden="true">{meta.dot}</span><span>{meta.label}</span></button>;
+            })}
           </div>
-
-          {/* Filter 2: 3 Pricing Tiers + Result Count */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[#FAFAF8] dark:bg-[#121212] border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
-              <button
-                type="button"
-                onClick={() => setSelectedPricing('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                  selectedPricing === 'all'
-                    ? 'bg-[#FF6B35] text-white'
-                    : 'text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 hover:text-[#FF6B35]'
-                }`}
-              >
-                Tous les prix
-              </button>
-              {(['gratuit', 'freemium', 'payant'] as const).map((tier) => {
-                const meta = PRICING_META[tier];
-                const active = selectedPricing === tier;
-                return (
-                  <button
-                    key={tier}
-                    type="button"
-                    onClick={() => setSelectedPricing(tier)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                      active
-                        ? 'bg-[#FF6B35] text-white'
-                        : 'text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 hover:text-[#FF6B35]'
-                    }`}
-                  >
-                    <span aria-hidden="true">{meta.dot}</span>
-                    <span>{meta.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-3 text-xs text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60 tabular-nums">
-              <span>
-                {filteredSites.length}{' '}
-                {filteredSites.length > 1 ? 'sites affichés' : 'site affiché'}
-              </span>
-              {(searchQuery ||
-                selectedCategory !== 'all' ||
-                selectedPricing !== 'all') && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setSelectedCategory('all');
-                    setSelectedPricing('all');
-                  }}
-                  className="text-[#FF6B35] font-medium hover:underline cursor-pointer"
-                >
-                  Réinitialiser
-                </button>
-              )}
-            </div>
+          <div className="flex items-center gap-3 text-xs text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60 tabular-nums">
+            <span>{filteredSites.length} {filteredSites.length > 1 ? 'sites trouvés' : 'site trouvé'}</span>
+            {(searchQuery || selectedCategory !== 'all' || selectedPricing !== 'all') && <button type="button" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); }} className="text-[#FF6B35] font-medium hover:underline">Réinitialiser</button>}
           </div>
         </section>
 
@@ -811,7 +696,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
       <footer className="w-full border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 mt-auto">
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60">
           <span>
-            © {new Date().getFullYear()} {profile.name} · Tous droits réservés
+            © {new Date().getFullYear()} Zack · Tous droits réservés
           </span>
           {!profile.hide_login_prompt && (
             <a
