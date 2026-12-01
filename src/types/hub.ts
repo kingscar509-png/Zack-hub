@@ -106,69 +106,6 @@ export const DEFAULT_PROFILE: ProfileData = {
   },
 };
 
-export const DEFAULT_SITES: HubSite[] = [
-  {
-    id: 'temp-starter-1',
-    name: 'Zack Studio & Projets',
-    url: 'https://github.com',
-    description_short:
-      'Mes applications web récentes, prototypes rapides et outils open-source prêts à tester.',
-    description_long:
-      'Retrouvez ici tous mes projets personnels développés avec soin : mini-applications utiles, interfaces modernes et scripts open-source que j’améliore en continu pour simplifier le quotidien.',
-    category: 'Mes projets',
-    pricing: 'gratuit',
-    tags: ['open-source', 'react', 'projets'],
-    pinned: true,
-    is_mine: true,
-    order: 1,
-  },
-  {
-    id: 'temp-starter-2',
-    name: 'Claude & Assistants IA',
-    url: 'https://claude.ai',
-    description_short:
-      'Assistant IA puissant pour rédiger, coder, structurer des idées et analyser des documents.',
-    description_long:
-      'Un de mes outils quotidiens préférés pour réfléchir vite, débloquer un problème technique ou rédiger proprement. Version gratuite très généreuse et offre Pro pour les gros volumes.',
-    category: 'IA',
-    pricing: 'freemium',
-    tags: ['ia', 'productivité', 'code'],
-    pinned: true,
-    is_mine: false,
-    order: 2,
-  },
-  {
-    id: 'temp-starter-3',
-    name: 'Excalidraw',
-    url: 'https://excalidraw.com',
-    description_short:
-      'Tableau blanc minimaliste pour dessiner des schémas, wireframes et architectures en 2 minutes.',
-    description_long:
-      'Indispensable pour poser une idée visuellement sans créer de compte. Idéal pour les croquis d’interfaces, schémas techniques et présentations rapides.',
-    category: 'Design & Graphisme',
-    pricing: 'gratuit',
-    tags: ['design', 'schéma', 'gratuit'],
-    pinned: false,
-    is_mine: false,
-    order: 3,
-  },
-  {
-    id: 'temp-starter-4',
-    name: 'Notion',
-    url: 'https://www.notion.so',
-    description_short:
-      'Espace tout-en-un pour organiser ses notes, tâches, projets personnels et bases de connaissances.',
-    description_long:
-      'Idéal pour centraliser vos projets, fiches de lecture et suivi d’habitudes. Gratuit pour un usage individuel avec des options avancées en abonnement.',
-    category: 'Productivité',
-    pricing: 'freemium',
-    tags: ['notes', 'organisation', 'workspace'],
-    pinned: false,
-    is_mine: false,
-    order: 4,
-  },
-];
-
 export function sanitizeHref(rawUrl: string): string {
   const trimmed = (rawUrl || '').trim();
   if (!trimmed) return '#';
