@@ -14,6 +14,7 @@ import {
   Pin,
   Plus,
   Save,
+  Search,
   ShieldAlert,
   Sparkles,
   Trash2,
@@ -127,6 +128,8 @@ export function AdminPage({
 
   const [profile, setProfile] = useState<ProfileData>(initialProfile);
   const [sites, setSites] = useState<HubSite[]>(initialSites);
+  const [siteSearchQuery, setSiteSearchQuery] = useState('');
+  const [expandedSiteIds, setExpandedSiteIds] = useState<string[]>([]);
   const [tagsDraft, setTagsDraft] = useState<Record<string, string>>({});
   const [deletedSiteIds, setDeletedSiteIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -243,6 +246,7 @@ export function AdminPage({
       },
     ]);
     setTagsDraft((prev) => ({ ...prev, [tempId]: '' }));
+    setExpandedSiteIds((prev) => [...prev, tempId]);
   };
 
   const handleUpdateSite = (id: string, patch: Partial<HubSite>) => {
@@ -331,6 +335,18 @@ export function AdminPage({
       setRulesCopied(false);
     }
   };
+
+  const filteredAdminSites = sites.filter((site) => {
+    const query = siteSearchQuery.trim().toLowerCase();
+    if (!query) return true;
+    return [site.name, site.url, site.category, site.description_short, site.description_long, ...(site.tags || [])]
+      .join(' ').toLowerCase().includes(query);
+  });
+
+  const filteredAdminSitesWithIndex = filteredAdminSites.map((site) => ({
+    site,
+    index: sites.findIndex((item) => item.id === site.id),
+  }));
 
   const currentUrl =
     typeof window !== 'undefined' ? window.location.href : '/zack-gestion-prive';
@@ -791,12 +807,26 @@ export function AdminPage({
                     Aucun site pour l’instant. Cliquez sur « Ajouter un site » pour commencer.
                   </div>
                 ) : (
-                  <div className="space-y-4">
-                    {sites.map((site, index) => (
+                  <div className="space-y-3">
+                    <div className="relative">
+                      <Search className="w-4 h-4 text-[#1F1F1F]/45 dark:text-[#E5E5E5]/45 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                      <input type="search" value={siteSearchQuery} onChange={(e) => setSiteSearchQuery(e.target.value)} placeholder="Rechercher un site par nom, catégorie ou mot-clé..." aria-label="Rechercher dans les sites de l’administration" className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm focus:outline-none focus:border-[#FF6B35]" />
+                    </div>
+                    <p className="text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">{filteredAdminSites.length} résultat(s)</p>
+                    {filteredAdminSites.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-[#1F1F1F]/20 dark:border-[#E5E5E5]/20 p-6 text-center text-sm text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60">Aucun site ne correspond à cette recherche.</div>
+                    ) : filteredAdminSitesWithIndex.map(({ site, index }) => (
                       <div
                         key={site.id}
                         className="rounded-xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-[#FAFAF8] dark:bg-[#121212] p-4 sm:p-5 space-y-3.5"
                       >
+                        <button type="button" onClick={() => setExpandedSiteIds((prev) => prev.includes(site.id) ? prev.filter((id) => id !== site.id) : [...prev, site.id])} aria-expanded={expandedSiteIds.includes(site.id)} className="w-full flex items-center gap-3 text-left">
+                          <SiteFavicon url={site.url} name={site.name} size="sm" />
+                          <span className="min-w-0 flex-1"><span className="block text-sm font-semibold truncate">{site.name}</span><span className="block mt-0.5 text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 truncate">{site.category}</span></span>
+                          <span className="text-xs font-medium text-[#FF6B35]">{expandedSiteIds.includes(site.id) ? 'Fermer' : 'Modifier'}</span>
+                        </button>
+                        {expandedSiteIds.includes(site.id) && (
+                          <div className="space-y-3.5 pt-3 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
                         {/* Card Top Actions */}
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div className="flex items-center gap-2.5 min-w-0">
@@ -1011,6 +1041,8 @@ export function AdminPage({
                             className="w-full px-3 py-2 rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm focus:outline-none focus:border-[#FF6B35]"
                           />
                         </div>
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

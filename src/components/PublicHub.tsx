@@ -81,9 +81,6 @@ function SiteCard({
   site: HubSite;
   onNavigateSite: (id: string) => void;
 }) {
-  const pricing = PRICING_META[site.pricing] || PRICING_META.gratuit;
-  const domain = extractDomainLabel(site.url);
-
   return (
     <a
       href={`/site/${site.id}`}
@@ -91,59 +88,14 @@ function SiteCard({
         e.preventDefault();
         onNavigateSite(site.id);
       }}
-      className="group flex flex-col justify-between rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 hover:border-[#FF6B35] dark:hover:border-[#FF6B35] hover:-translate-y-0.5 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35]"
+      className="group flex items-center gap-3 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] px-3.5 py-3 hover:border-[#FF6B35] hover:bg-[#FF6B35]/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35]"
     >
-      <div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <SiteFavicon url={site.url} name={site.name} size="sm" />
-            <div className="min-w-0">
-              <h3 className="font-display text-lg font-semibold text-[#1F1F1F] dark:text-[#E5E5E5] group-hover:text-[#FF6B35] transition-colors truncate">
-                {site.name}
-              </h3>
-              <p className="text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 truncate">
-                {domain}
-              </p>
-            </div>
-          </div>
-
-          <span
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold whitespace-nowrap shrink-0 ${pricing.badgeClass}`}
-          >
-            <span aria-hidden="true">{pricing.dot}</span>
-            <span>{pricing.label}</span>
-          </span>
-        </div>
-
-        {site.description_short && (
-          <p className="mt-3.5 text-sm leading-relaxed text-[#1F1F1F]/75 dark:text-[#E5E5E5]/75 line-clamp-2">
-            {site.description_short}
-          </p>
-        )}
+      <SiteFavicon url={site.url} name={site.name} size="sm" />
+      <div className="min-w-0 flex-1">
+        <h3 className="text-sm font-semibold truncate group-hover:text-[#FF6B35] transition-colors">{site.name}</h3>
+        <p className="mt-0.5 text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 truncate">{site.category}</p>
       </div>
-
-      <div className="mt-4 pt-3 border-t border-[#1F1F1F]/8 dark:border-[#E5E5E5]/8 flex items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2 text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65 truncate">
-          <span className="font-medium">{site.category}</span>
-          {site.is_mine && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1 font-medium text-[#FF6B35]">
-                <Sparkles className="w-3 h-3" aria-hidden="true" />
-                Mon projet
-              </span>
-            </>
-          )}
-        </div>
-
-        <span className="inline-flex items-center gap-1 font-medium text-[#FF6B35] whitespace-nowrap shrink-0">
-          <span>Détails</span>
-          <ArrowRight
-            className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"
-            aria-hidden="true"
-          />
-        </span>
-      </div>
+      <ArrowRight className="w-4 h-4 shrink-0 text-[#FF6B35] group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
     </a>
   );
 }
