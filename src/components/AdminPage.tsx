@@ -42,6 +42,7 @@ import {
   type SitePricing,
 } from '../types/hub';
 import { SiteFavicon } from './SiteFavicon';
+import { SponsoredAdminPanel } from './SponsoredAdminPanel';
 import { ThemeToggle } from './ThemeToggle';
 
 interface AdminPageProps {
@@ -552,6 +553,8 @@ export function AdminPage({
                 )}
               </div>
             )}
+
+            <SponsoredAdminPanel />
 
             {/* Security Visibility Card: Hide Login on Public Site */}
             <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
