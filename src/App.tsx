@@ -3,11 +3,12 @@ import { AdminPage } from './components/AdminPage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PublicHub } from './components/PublicHub';
 import { SiteDetailPage } from './components/SiteDetailPage';
-import { subscribeHubProfile, subscribeHubSites } from './lib/firebase';
+import { subscribeHubProfile, subscribeHubSites, subscribeActiveSponsoredSites } from './lib/firebase';
 import {
   DEFAULT_PROFILE,
   type HubSite,
   type ProfileData,
+  type SponsoredSite,
 } from './types/hub';
 
 type AppRoute =
@@ -60,6 +61,7 @@ function AppContent() {
   const [profile, setProfile] = useState<ProfileData>(DEFAULT_PROFILE);
   const [profileLoading, setProfileLoading] = useState<boolean>(true);
   const [sites, setSites] = useState<HubSite[]>([]);
+  const [sponsoredSites, setSponsoredSites] = useState<SponsoredSite[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
@@ -75,6 +77,11 @@ function AppContent() {
       }
     );
 
+    const unsubSponsors = subscribeActiveSponsoredSites(
+      (nextSponsors) => setSponsoredSites(nextSponsors),
+      () => setSponsoredSites([])
+    );
+
     const unsubSites = subscribeHubSites(
       (nextSites) => {
         setSites(nextSites);
@@ -88,6 +95,7 @@ function AppContent() {
     return () => {
       unsubProfile();
       unsubSites();
+      unsubSponsors();
     };
   }, []);
 
@@ -153,6 +161,7 @@ function AppContent() {
       profile={profile}
       profileLoading={profileLoading}
       sites={sites}
+      sponsoredSites={sponsoredSites}
       loading={loading}
       theme={theme}
       onToggleTheme={toggleTheme}
