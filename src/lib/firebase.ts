@@ -250,6 +250,21 @@ function mapDocToSite(id: string, data: Record<string, unknown>, idx: number): H
     pinned: Boolean(data.pinned),
     is_mine: Boolean(data.is_mine),
     order: typeof data.order === 'number' ? data.order : idx + 1,
+    owner_contacts: normalizeSiteOwnerContacts(data.owner_contacts),
+  };
+}
+
+function normalizeSiteOwnerContacts(value: unknown): import('../types/hub').SiteOwnerContacts {
+  const raw = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+  return {
+    whatsapp: typeof raw.whatsapp === 'string' ? raw.whatsapp : '',
+    email: typeof raw.email === 'string' ? raw.email : '',
+    website: typeof raw.website === 'string' ? raw.website : '',
+    facebook: typeof raw.facebook === 'string' ? raw.facebook : '',
+    instagram: typeof raw.instagram === 'string' ? raw.instagram : '',
+    tiktok: typeof raw.tiktok === 'string' ? raw.tiktok : '',
+    telegram: typeof raw.telegram === 'string' ? raw.telegram : '',
+    other: typeof raw.other === 'string' ? raw.other : '',
   };
 }
 
@@ -509,6 +524,7 @@ export async function saveHubDataToFirebase(
     const cleanCategory = normalizeCategory(site.category);
     const cleanPricing = normalizePricing(site.pricing);
     const cleanTags = normalizeTags(site.tags);
+    const cleanOwnerContacts = Object.fromEntries(Object.entries(normalizeSiteOwnerContacts(site.owner_contacts)).map(([key, value]) => [key, clampString(value, 500)]));
 
     if (site.id.startsWith('temp-')) {
       const newId = `site_${Date.now()}_${i}`;
@@ -524,6 +540,7 @@ export async function saveHubDataToFirebase(
           pinned: Boolean(site.pinned),
           is_mine: Boolean(site.is_mine),
           order: site.order,
+          owner_contacts: cleanOwnerContacts,
           createdAt: serverTimestamp(),
         });
       } catch (error) {
@@ -553,6 +570,7 @@ export async function saveHubDataToFirebase(
           pinned: Boolean(site.pinned),
           is_mine: Boolean(site.is_mine),
           order: site.order,
+          owner_contacts: cleanOwnerContacts,
         });
       } catch (error) {
         try {
