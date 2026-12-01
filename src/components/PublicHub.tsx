@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
@@ -283,7 +283,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
     site.contacts.tiktok ? { label: 'TikTok', href: site.contacts.tiktok, icon: <TikTokIcon className="w-3.5 h-3.5" /> } : null,
     site.contacts.telegram ? { label: 'Telegram', href: site.contacts.telegram.startsWith('https://') ? site.contacts.telegram : `https://t.me/${site.contacts.telegram.replace(/^@/, '')}`, icon: <Send className="w-3.5 h-3.5" /> } : null,
     site.contacts.other ? { label: 'Autre contact', href: site.contacts.other, icon: <Link2 className="w-3.5 h-3.5" /> } : null,
-  ].filter((item): item is { label: string; href: string; icon: ReactNode } => Boolean(item));
+  ].filter((item): item is { label: string; href: string; icon: ReactElement } => Boolean(item));
   return (
     <article className="rounded-2xl border border-[#FF6B35]/25 bg-white dark:bg-[#191919] p-4 sm:p-5 space-y-3 shadow-sm">
       <div className="flex items-start gap-3">
