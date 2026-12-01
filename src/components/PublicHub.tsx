@@ -523,7 +523,7 @@ export function PublicHub({
                       <p>{loginError.message}</p>
                       {loginError.isNetworkOrFrameIssue && (
                         <a
-                          href={`${window.location.origin}/admin`}
+                          href={`${window.location.origin}/zack-gestion-prive`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-block font-semibold underline text-[#FF6B35]"
