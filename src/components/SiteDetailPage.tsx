@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, ExternalLink, Pin, Sparkles } from 'lucide-react';
 import { fetchSiteById } from '../lib/firebase';
 import {
+  buildWhatsAppUrl,
   extractDomainLabel,
   PRICING_META,
   sanitizeHref,
@@ -174,6 +175,22 @@ export function SiteDetailPage({
                   ))}
                 </div>
               </div>
+            )}
+
+            {site.owner_contacts && Object.values(site.owner_contacts).some((value) => Boolean(value?.trim())) && (
+              <section className="pt-4 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 space-y-3">
+                <h2 className="text-sm font-semibold">Contacter le propriétaire</h2>
+                <div className="flex flex-wrap gap-2">
+                  {site.owner_contacts.whatsapp.trim() && <a href={buildWhatsAppUrl(site.owner_contacts.whatsapp)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 px-3 py-2 text-xs font-medium hover:border-[#FF6B35] hover:text-[#FF6B35]">WhatsApp</a>}
+                  {site.owner_contacts.email.trim() && <a href={`mailto:${site.owner_contacts.email.trim()}`} className="rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 px-3 py-2 text-xs font-medium hover:border-[#FF6B35] hover:text-[#FF6B35]">Email</a>}
+                  {site.owner_contacts.website.trim() && <a href={sanitizeHref(site.owner_contacts.website)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 px-3 py-2 text-xs font-medium hover:border-[#FF6B35] hover:text-[#FF6B35]">Site du propriétaire</a>}
+                  {site.owner_contacts.facebook.trim() && <a href={sanitizeHref(site.owner_contacts.facebook)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 px-3 py-2 text-xs font-medium hover:border-[#FF6B35] hover:text-[#FF6B35]">Facebook</a>}
+                  {site.owner_contacts.instagram.trim() && <a href={sanitizeHref(site.owner_contacts.instagram)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 px-3 py-2 text-xs font-medium hover:border-[#FF6B35] hover:text-[#FF6B35]">Instagram</a>}
+                  {site.owner_contacts.tiktok.trim() && <a href={sanitizeHref(site.owner_contacts.tiktok)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 px-3 py-2 text-xs font-medium hover:border-[#FF6B35] hover:text-[#FF6B35]">TikTok</a>}
+                  {site.owner_contacts.telegram.trim() && <a href={sanitizeHref(site.owner_contacts.telegram.startsWith('https://') ? site.owner_contacts.telegram : `https://t.me/${site.owner_contacts.telegram.replace(/^@/, '')}`)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 px-3 py-2 text-xs font-medium hover:border-[#FF6B35] hover:text-[#FF6B35]">Telegram</a>}
+                  {site.owner_contacts.other.trim() && <a href={sanitizeHref(site.owner_contacts.other)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 px-3 py-2 text-xs font-medium hover:border-[#FF6B35] hover:text-[#FF6B35]">Autre contact</a>}
+                </div>
+              </section>
             )}
 
             <div className="pt-6 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 flex flex-wrap items-center justify-between gap-4">
