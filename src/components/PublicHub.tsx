@@ -618,9 +618,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
           <section id="a-la-une" className="space-y-4">
             <div className="flex items-center gap-2 px-1">
               <Pin className="w-4 h-4 text-[#FF6B35]" aria-hidden="true" />
-              <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">
-                À la une
-              </h2>
+              <div><h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">Les pépites du web haïtien</h2><p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des sites utiles, sélectionnés et présentés par Zack.</p></div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
