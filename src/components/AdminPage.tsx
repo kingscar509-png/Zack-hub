@@ -244,6 +244,7 @@ export function AdminPage({
         pinned: false,
         is_mine: false,
         order: nextOrder,
+        owner_contacts: { whatsapp: '', email: '', website: '', facebook: '', instagram: '', tiktok: '', telegram: '', other: '' },
       },
     ]);
     setTagsDraft((prev) => ({ ...prev, [tempId]: '' }));
@@ -1020,6 +1021,37 @@ export function AdminPage({
                             placeholder="ia, gratuit, productivité"
                             className="w-full px-3 py-2 rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm focus:outline-none focus:border-[#FF6B35]"
                           />
+                        </div>
+
+                        {/* Contacts du propriétaire */}
+                        <div className="rounded-xl border border-[#FF6B35]/20 p-3.5 space-y-3">
+                          <h3 className="text-xs font-semibold text-[#FF6B35]">Contacts du propriétaire (facultatif)</h3>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {([
+                              ['whatsapp', 'WhatsApp', 'Numéro avec indicatif'],
+                              ['email', 'Email', 'adresse@email.com'],
+                              ['website', 'Site du propriétaire', 'https://...'],
+                              ['facebook', 'Facebook', 'https://...'],
+                              ['instagram', 'Instagram', 'https://...'],
+                              ['tiktok', 'TikTok', 'https://...'],
+                              ['telegram', 'Telegram', 'https://t.me/... ou @nom'],
+                              ['other', 'Autre contact', 'Lien ou contact'],
+                            ] as const).map(([field, label, placeholder]) => (
+                              <div key={field}>
+                                <label className="block text-xs text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65 mb-1">{label}</label>
+                                <input
+                                  type="text"
+                                  value={site.owner_contacts?.[field] || ''}
+                                  onChange={(e) => handleUpdateSite(site.id, {
+                                    owner_contacts: { ...(site.owner_contacts || { whatsapp: '', email: '', website: '', facebook: '', instagram: '', tiktok: '', telegram: '', other: '' }), [field]: e.target.value },
+                                  })}
+                                  placeholder={placeholder}
+                                  className="w-full px-3 py-2 rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm focus:outline-none focus:border-[#FF6B35]"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                          <p className="text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Seuls les contacts renseignés seront visibles sur la fiche publique.</p>
                         </div>
 
                         {/* Descriptions */}
