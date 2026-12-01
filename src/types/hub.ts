@@ -166,3 +166,43 @@ export function getFaviconUrl(rawUrl: string): string {
   const domain = extractDomainLabel(rawUrl);
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
 }
+
+
+export type SponsorPlan = 'essentiel' | 'visibilite_plus' | 'premium';
+export type SponsorStatus = 'active' | 'expired';
+
+export interface SponsorContacts {
+  whatsapp: string;
+  email: string;
+  website: string;
+  facebook: string;
+  instagram: string;
+  tiktok: string;
+  telegram: string;
+  other: string;
+}
+
+export interface SponsoredSite {
+  id: string;
+  name: string;
+  url: string;
+  description: string;
+  image_url: string;
+  category: string;
+  plan: SponsorPlan;
+  status: SponsorStatus;
+  contacts: SponsorContacts;
+  starts_at: Date;
+  expires_at: Date;
+  created_at: Date;
+}
+
+export const SPONSOR_PLANS: Record<SponsorPlan, { label: string; price: number; priority: number; benefits: string[] }> = {
+  essentiel: { label: 'Essentiel', price: 250, priority: 1, benefits: ['Présence dans les sites sponsorisés', 'Nom, image, description et lien direct'] },
+  visibilite_plus: { label: 'Visibilité+', price: 500, priority: 2, benefits: ['Tous les avantages Essentiel', 'Position au-dessus d’Essentiel', 'Badge Sponsorisé et mise en évidence'] },
+  premium: { label: 'Premium', price: 750, priority: 3, benefits: ['Tous les avantages Visibilité+', 'Priorité de placement', 'Présentation visuelle renforcée'] },
+};
+
+export const EMPTY_SPONSOR_CONTACTS: SponsorContacts = {
+  whatsapp: '', email: '', website: '', facebook: '', instagram: '', tiktok: '', telegram: '', other: '',
+};
