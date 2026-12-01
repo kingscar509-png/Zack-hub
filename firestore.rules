@@ -208,8 +208,7 @@ service cloud.firestore {
     match /sponsored_sites/{sponsorId} {
       allow get: if isValidId(sponsorId) &&
         (isAdmin() || (resource.data.status == 'active' && resource.data.expires_at > request.time));
-      allow list: if isAdmin() ||
-        (resource.data.status == 'active' && resource.data.expires_at > request.time);
+      allow list: if isAdmin() || resource.data.status == 'active';
       allow create: if isValidId(sponsorId) && isAdmin() && isValidSponsor(incoming()) &&
         incoming().created_at == request.time && incoming().updated_at == request.time;
       allow update: if isValidId(sponsorId) && isAdmin() && isValidSponsor(incoming()) &&
