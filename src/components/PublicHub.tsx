@@ -20,12 +20,6 @@ import {
   Youtube,
 } from 'lucide-react';
 import {
-  formatAuthErrorMessage,
-  isAuthorizedAdminUser,
-  signInAdminWithGoogle,
-  signOutAdmin,
-} from '../lib/firebase';
-import {
   ADMIN_EMAIL,
   buildWhatsAppUrl,
   extractDomainLabel,
@@ -175,9 +169,10 @@ export function PublicHub({
     setLoginError(null);
     setSigningIn(true);
     try {
-      const user = await signInAdminWithGoogle();
-      if (!isAuthorizedAdminUser(user)) {
-        await signOutAdmin();
+      const firebaseAdmin = await import('../lib/firebase');
+      const user = await firebaseAdmin.signInAdminWithGoogle();
+      if (!firebaseAdmin.isAuthorizedAdminUser(user)) {
+        await firebaseAdmin.signOutAdmin();
         setLoginError({
           message: `Accès refusé : seul le compte ${ADMIN_EMAIL} est autorisé.`,
           isNetworkOrFrameIssue: false,
@@ -187,7 +182,15 @@ export function PublicHub({
       setMenuOpen(false);
       onNavigateAdmin();
     } catch (err) {
-      setLoginError(formatAuthErrorMessage(err));
+      try {
+        const firebaseAdmin = await import('../lib/firebase');
+        setLoginError(firebaseAdmin.formatAuthErrorMessage(err));
+      } catch {
+        setLoginError({
+          message: 'Impossible de charger le service de connexion. Vérifiez votre connexion et réessayez.',
+          isNetworkOrFrameIssue: true,
+        });
+      }
     } finally {
       setSigningIn(false);
     }
