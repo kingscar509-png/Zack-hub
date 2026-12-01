@@ -1,0 +1,28 @@
+{
+  "id": "/",
+  "name": "Zack Hub",
+  "short_name": "Zack Hub",
+  "description": "Tes projets, idées et outils réunis au même endroit.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#FAFAF8",
+  "theme_color": "#121212",
+  "icons": [
+    {
+      "src": "/zack-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/zack-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
