@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink, Plus, RefreshCw, Save } from 'lucide-react';
-import { FIRESTORE_CONSOLE_RULES_URL, fetchSponsoredSitesForAdmin, renewSponsoredSite, saveSponsoredSite } from '../lib/firebase';
+import { FIREBASE_CONSOLE_RULES_URL, fetchSponsoredSitesForAdmin, renewSponsoredSite, saveSponsoredSite } from '../lib/firebase';
 import { FIRESTORE_RULES_TEXT } from '../lib/firestoreRulesText';
 import {
   EMPTY_SPONSOR_CONTACTS,
