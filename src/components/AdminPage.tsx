@@ -333,7 +333,7 @@ export function AdminPage({
   };
 
   const currentUrl =
-    typeof window !== 'undefined' ? window.location.href : '/admin';
+    typeof window !== 'undefined' ? window.location.href : '/zack-gestion-prive';
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAF8] text-[#1F1F1F] dark:bg-[#121212] dark:text-[#E5E5E5] transition-colors duration-200">
