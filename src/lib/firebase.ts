@@ -25,6 +25,8 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  Timestamp,
+  where,
   updateDoc,
   type Firestore,
   type Unsubscribe,
@@ -37,6 +39,10 @@ import {
   type HubSite,
   type ProfileData,
   type SitePricing,
+  type SponsoredSite,
+  type SponsorPlan,
+  type SponsorContacts,
+  EMPTY_SPONSOR_CONTACTS,
 } from '../types/hub';
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
@@ -566,4 +572,106 @@ export async function saveHubDataToFirebase(
   }
 
   return { error: null };
+}
+
+
+function mapDocToSponsoredSite(id: string, data: Record<string, unknown>): SponsoredSite {
+  const dateValue = (value: unknown, fallback = new Date()): Date => {
+    if (value instanceof Timestamp) return value.toDate();
+    if (value instanceof Date) return value;
+    return fallback;
+  };
+  const rawContacts = data.contacts && typeof data.contacts === 'object' ? data.contacts as Record<string, unknown> : {};
+  const contacts = { ...EMPTY_SPONSOR_CONTACTS };
+  for (const key of Object.keys(contacts) as (keyof SponsorContacts)[]) {
+    contacts[key] = typeof rawContacts[key] === 'string' ? rawContacts[key] as string : '';
+  }
+  const plan = data.plan === 'premium' || data.plan === 'visibilite_plus' ? data.plan : 'essentiel';
+  const expiresAt = dateValue(data.expires_at);
+  return {
+    id,
+    name: typeof data.name === 'string' ? data.name : '',
+    url: typeof data.url === 'string' ? data.url : '',
+    description: typeof data.description === 'string' ? data.description : '',
+    image_url: typeof data.image_url === 'string' ? data.image_url : '',
+    category: typeof data.category === 'string' ? data.category : 'Autre',
+    plan,
+    status: expiresAt.getTime() > Date.now() ? 'active' : 'expired',
+    contacts,
+    starts_at: dateValue(data.starts_at),
+    expires_at: expiresAt,
+    created_at: dateValue(data.created_at),
+  };
+}
+
+export function subscribeActiveSponsoredSites(
+  onData: (sites: SponsoredSite[]) => void,
+  onError?: (err: unknown) => void
+): Unsubscribe {
+  const sponsorQuery = query(
+    collection(db, 'sponsored_sites'),
+    where('status', '==', 'active'),
+    where('expires_at', '>', Timestamp.now()),
+    orderBy('expires_at', 'asc')
+  );
+  return onSnapshot(sponsorQuery, (snapshot) => {
+    const now = Date.now();
+    onData(snapshot.docs.map((snap) => mapDocToSponsoredSite(snap.id, snap.data()))
+      .filter((item) => item.expires_at.getTime() > now));
+  }, (error) => {
+    if (onError) onError(error);
+    else handleFirestoreError(error, OperationType.LIST, 'sponsored_sites');
+  });
+}
+
+export async function fetchSponsoredSitesForAdmin(): Promise<SponsoredSite[]> {
+  if (!isAuthorizedAdminUser(auth.currentUser)) throw new Error('Accès administrateur requis.');
+  const snapshot = await getDocs(query(collection(db, 'sponsored_sites'), orderBy('created_at', 'desc')));
+  return snapshot.docs.map((snap) => mapDocToSponsoredSite(snap.id, snap.data()));
+}
+
+export async function saveSponsoredSite(input: {
+  id?: string;
+  name: string;
+  url: string;
+  description: string;
+  image_url: string;
+  category: string;
+  plan: SponsorPlan;
+  contacts: SponsorContacts;
+  starts_at: Date;
+  expires_at: Date;
+}): Promise<string> {
+  if (!isAuthorizedAdminUser(auth.currentUser)) throw new Error('Accès administrateur requis.');
+  const ref = input.id ? doc(db, 'sponsored_sites', input.id) : doc(collection(db, 'sponsored_sites'));
+  const existing = input.id ? await getDoc(ref) : null;
+  const payload = {
+    name: clampString(input.name, 120),
+    url: clampString(input.url, 1000),
+    description: clampString(input.description, 2000),
+    image_url: clampString(input.image_url, 1000),
+    category: clampString(input.category, 60) || 'Autre',
+    plan: input.plan,
+    status: input.expires_at.getTime() > Date.now() ? 'active' : 'expired',
+    contacts: Object.fromEntries((Object.keys(EMPTY_SPONSOR_CONTACTS) as (keyof SponsorContacts)[]).map((key) => [key, clampString(input.contacts[key], 500)])),
+    starts_at: Timestamp.fromDate(input.starts_at),
+    expires_at: Timestamp.fromDate(input.expires_at),
+    created_at: existing?.exists() ? existing.data().created_at : serverTimestamp(),
+    updated_at: serverTimestamp(),
+  };
+  await setDoc(ref, payload, { merge: true });
+  return ref.id;
+}
+
+export async function renewSponsoredSite(site: SponsoredSite): Promise<void> {
+  if (!isAuthorizedAdminUser(auth.currentUser)) throw new Error('Accès administrateur requis.');
+  const now = Date.now();
+  const nextStart = site.expires_at.getTime() > now ? site.starts_at : new Date(now);
+  const nextExpiry = new Date((site.expires_at.getTime() > now ? site.expires_at.getTime() : now) + 30 * 24 * 60 * 60 * 1000);
+  await updateDoc(doc(db, 'sponsored_sites', site.id), {
+    starts_at: Timestamp.fromDate(nextStart),
+    expires_at: Timestamp.fromDate(nextExpiry),
+    status: 'active',
+    updated_at: serverTimestamp(),
+  });
 }
