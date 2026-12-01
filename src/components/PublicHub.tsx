@@ -39,6 +39,7 @@ import { ThemeToggle } from './ThemeToggle';
 
 interface PublicHubProps {
   profile: ProfileData;
+  profileLoading: boolean;
   sites: HubSite[];
   loading: boolean;
   theme: 'light' | 'dark';
@@ -149,6 +150,7 @@ function SiteCard({
 
 export function PublicHub({
   profile,
+  profileLoading,
   sites,
   loading,
   theme,
@@ -174,7 +176,7 @@ export function PublicHub({
 
   useEffect(() => {
     setImgFailed(false);
-  }, [safePhoto]);
+  }, [safePhoto, profileLoading]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -550,7 +552,7 @@ export function PublicHub({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-5 flex items-center gap-4 sm:gap-5">
               <div className="relative w-20 h-20 sm:w-22 sm:h-22 rounded-full overflow-hidden shrink-0 border-2 border-[#FF6B35]/35 bg-[#F2F1ED] dark:bg-[#242424] flex items-center justify-center">
-                {!imgFailed ? (
+                {!profileLoading && !imgFailed ? (
                   <img
                     src={safePhoto}
                     alt={`Portrait de ${profile.name}`}
