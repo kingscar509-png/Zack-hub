@@ -426,7 +426,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                 )}
               </div>
 
-              <details className="rounded-xl border border-[#FF6B35]/25 bg-white dark:bg-[#191919] p-3.5" {sponsorOfferOpen ? 'open' : undefined}>
+              <details className="rounded-xl border border-[#FF6B35]/25 bg-white dark:bg-[#191919] p-3.5" open={sponsorOfferOpen} onToggle={(e) => setSponsorOfferOpen(e.currentTarget.open)}>
                 <summary className="cursor-pointer list-none flex items-center justify-between gap-3 text-sm font-semibold text-[#FF6B35]">
                   <span>Faites connaître mon projet</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
