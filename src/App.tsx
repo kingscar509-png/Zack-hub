@@ -1,8 +1,6 @@
-import { useEffect, useState } from 'react';
-import { AdminPage } from './components/AdminPage';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PublicHub } from './components/PublicHub';
-import { SiteDetailPage } from './components/SiteDetailPage';
 import { subscribeHubProfile, subscribeHubSites, subscribeActiveSponsoredSites } from './lib/firebase';
 import {
   DEFAULT_PROFILE,
@@ -10,6 +8,17 @@ import {
   type ProfileData,
   type SponsoredSite,
 } from './types/hub';
+
+const AdminPage = lazy(() => import('./components/AdminPage').then((module) => ({ default: module.AdminPage })));
+const SiteDetailPage = lazy(() => import('./components/SiteDetailPage').then((module) => ({ default: module.SiteDetailPage })));
+
+function RouteLoading() {
+  return (
+    <main className="min-h-screen flex items-center justify-center bg-[#FAFAF8] dark:bg-[#121212] text-sm text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60">
+      Chargement…
+    </main>
+  );
+}
 
 type AppRoute =
   | { type: 'home' }
@@ -134,25 +143,29 @@ function AppContent() {
 
   if (route.type === 'admin') {
     return (
-      <AdminPage
-        initialProfile={profile}
-        initialSites={sites}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onNavigateHome={() => navigateToPath('/')}
-      />
+      <Suspense fallback={<RouteLoading />}>
+        <AdminPage
+          initialProfile={profile}
+          initialSites={sites}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onNavigateHome={() => navigateToPath('/')}
+        />
+      </Suspense>
     );
   }
 
   if (route.type === 'site') {
     return (
-      <SiteDetailPage
-        siteId={route.id}
-        fallbackSite={sites.find((s) => s.id === route.id) || null}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onNavigateHome={() => navigateToPath('/')}
-      />
+      <Suspense fallback={<RouteLoading />}>
+        <SiteDetailPage
+          siteId={route.id}
+          fallbackSite={sites.find((s) => s.id === route.id) || null}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onNavigateHome={() => navigateToPath('/')}
+        />
+      </Suspense>
     );
   }
 
