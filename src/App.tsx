@@ -58,6 +58,7 @@ function AppContent() {
   const [route, setRoute] = useState<AppRoute>(resolveRoute);
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [profile, setProfile] = useState<ProfileData>(DEFAULT_PROFILE);
+  const [profileLoading, setProfileLoading] = useState<boolean>(true);
   const [sites, setSites] = useState<HubSite[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
 
@@ -65,9 +66,11 @@ function AppContent() {
     const unsubProfile = subscribeHubProfile(
       (nextProfile) => {
         setProfile(nextProfile);
+        setProfileLoading(false);
         setLoading(false);
       },
       () => {
+        setProfileLoading(false);
         setLoading(false);
       }
     );
@@ -148,6 +151,7 @@ function AppContent() {
   return (
     <PublicHub
       profile={profile}
+      profileLoading={profileLoading}
       sites={sites}
       loading={loading}
       theme={theme}
