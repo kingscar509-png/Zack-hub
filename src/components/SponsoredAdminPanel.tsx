@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, Plus, RefreshCw, Save } from 'lucide-react';
-import { fetchSponsoredSitesForAdmin, renewSponsoredSite, saveSponsoredSite } from '../lib/firebase';
+import { Check, Copy, ExternalLink, Plus, RefreshCw, Save } from 'lucide-react';
+import { FIRESTORE_CONSOLE_RULES_URL, fetchSponsoredSitesForAdmin, renewSponsoredSite, saveSponsoredSite } from '../lib/firebase';
+import { FIRESTORE_RULES_TEXT } from '../lib/firestoreRulesText';
 import {
   EMPTY_SPONSOR_CONTACTS,
   SPONSOR_PLANS,
@@ -33,6 +34,7 @@ export function SponsoredAdminPanel() {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [paymentConfirmed, setPaymentConfirmed] = useState(false);
+  const [rulesCopied, setRulesCopied] = useState(false);
 
   const reload = async () => {
     setLoading(true);
@@ -162,6 +164,7 @@ export function SponsoredAdminPanel() {
       </div>
 
       {feedback && <p role="status" className="rounded-lg bg-[#FF6B35]/10 border border-[#FF6B35]/20 p-3 text-sm">{feedback}</p>}
+      {feedback && /permission|insufficient/i.test(feedback) && <div className="flex flex-wrap gap-2"><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(FIRESTORE_RULES_TEXT); setRulesCopied(true); } catch { setRulesCopied(false); } }} className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white">{rulesCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}{rulesCopied ? 'Règles copiées' : 'Copier les règles Firebase'}</button><a href={FIRESTORE_CONSOLE_RULES_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold">Ouvrir les règles Firebase <ExternalLink className="w-3.5 h-3.5" /></a></div>}
 
       <div className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-4 space-y-4">
         <h3 className="font-semibold text-sm">{editingId ? 'Modifier le sponsor' : 'Ajouter un sponsor'}</h3>
