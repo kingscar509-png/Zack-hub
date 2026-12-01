@@ -656,7 +656,7 @@ export async function saveSponsoredSite(input: {
     contacts: Object.fromEntries((Object.keys(EMPTY_SPONSOR_CONTACTS) as (keyof SponsorContacts)[]).map((key) => [key, clampString(input.contacts[key], 500)])),
     starts_at: Timestamp.fromDate(input.starts_at),
     expires_at: Timestamp.fromDate(input.expires_at),
-    created_at: existing?.exists() ? existing.data().created_at : serverTimestamp(),
+    created_at: existing?.data()?.created_at ?? serverTimestamp(),
     updated_at: serverTimestamp(),
   };
   await setDoc(ref, payload, { merge: true });
