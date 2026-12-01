@@ -12,6 +12,7 @@ import {
   query,
   Timestamp,
   where,
+  type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -28,7 +29,7 @@ import {
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-let db;
+let db: Firestore;
 try {
   db = initializeFirestore(
     app,
