@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ExternalLink, Pin, Sparkles } from 'lucide-react';
-import { fetchSiteById } from '../lib/firebase';
+import { fetchSiteById } from '../lib/firebasePublic';
 import {
   buildWhatsAppUrl,
   extractDomainLabel,
