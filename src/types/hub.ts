@@ -43,6 +43,21 @@ export const FIXED_CATEGORIES = [
 
 export type SiteCategory = (typeof FIXED_CATEGORIES)[number];
 
+export interface SiteOwnerContacts {
+  whatsapp: string;
+  email: string;
+  website: string;
+  facebook: string;
+  instagram: string;
+  tiktok: string;
+  telegram: string;
+  other: string;
+}
+
+export const EMPTY_SITE_OWNER_CONTACTS: SiteOwnerContacts = {
+  whatsapp: '', email: '', website: '', facebook: '', instagram: '', tiktok: '', telegram: '', other: '',
+};
+
 export interface HubSite {
   id: string;
   name: string;
@@ -55,6 +70,7 @@ export interface HubSite {
   pinned: boolean;
   is_mine: boolean;
   order: number;
+  owner_contacts: SiteOwnerContacts;
   created_at?: string;
 }
 
