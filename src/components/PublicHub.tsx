@@ -80,13 +80,12 @@ function TikTokIcon({ className = 'w-4 h-4' }: { className?: string }) {
   );
 }
 
-function SiteCard({ site }: { site: HubSite }) {
+function SiteCard({ site, onOpen }: { site: HubSite; onOpen: (siteId: string) => void }) {
   return (
-    <a
-      href={sanitizeHref(site.url)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group flex items-center gap-3 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] px-3.5 py-3 hover:border-[#FF6B35] hover:bg-[#FF6B35]/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35]"
+    <button
+      type="button"
+      onClick={() => onOpen(site.id)}
+      className="group flex w-full items-center gap-3 text-left rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] px-3.5 py-3 hover:border-[#FF6B35] hover:bg-[#FF6B35]/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35]"
     >
       <SiteFavicon url={site.url} name={site.name} size="sm" />
       <div className="min-w-0 flex-1">
@@ -94,7 +93,7 @@ function SiteCard({ site }: { site: HubSite }) {
         <p className="mt-0.5 text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 truncate">{site.category}</p>
       </div>
       <ArrowRight className="w-4 h-4 shrink-0 text-[#FF6B35] group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
-    </a>
+    </button>
   );
 }
 
@@ -626,10 +625,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {pinnedSites.map((site) => (
-                <SiteCard
-                  key={site.id}
-                  site={site}
-                />
+                <SiteCard key={site.id} site={site} onOpen={onNavigateSite} />
               ))}
             </div>
           </section>
@@ -676,10 +672,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
           ) : regularSites.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {regularSites.map((site) => (
-                <SiteCard
-                  key={site.id}
-                  site={site}
-                />
+                <SiteCard key={site.id} site={site} onOpen={onNavigateSite} />
               ))}
             </div>
           ) : (
