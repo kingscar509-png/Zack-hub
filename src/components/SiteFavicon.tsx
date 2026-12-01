@@ -30,6 +30,9 @@ export function SiteFavicon({ url, name, size = 'sm' }: SiteFaviconProps) {
       {!failed ? (
         <img
           src={src}
+          loading="lazy"
+          decoding="async"
+          fetchPriority="low"
           alt={`Favicon de ${name}`}
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
