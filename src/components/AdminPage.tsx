@@ -554,9 +554,14 @@ export function AdminPage({
               </div>
             )}
 
-            <SponsoredAdminPanel />
+            <details className="rounded-xl border border-[#FF6B35]/20 bg-white dark:bg-[#191919] p-3.5">
+              <summary className="cursor-pointer list-none flex items-center justify-between gap-3 text-sm font-semibold text-[#FF6B35]">Gestion des sites sponsorisés <span className="text-xs opacity-60">Ouvrir</span></summary>
+              <div className="pt-3"><SponsoredAdminPanel /></div>
+            </details>
 
-            {/* Security Visibility Card: Hide Login on Public Site */}
+            <details className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
+              <summary className="cursor-pointer list-none text-sm font-semibold text-[#FF6B35]">Paramètres de visibilité</summary>
+              <div className="pt-3">
             <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-start gap-3.5">
                 <div className="w-10 h-10 rounded-xl bg-[#FAFAF8] dark:bg-[#121212] border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 flex items-center justify-center text-[#FF6B35] shrink-0">
@@ -599,6 +604,8 @@ export function AdminPage({
                   : 'Masquer la page de connexion'}
               </button>
             </section>
+              </div>
+            </details>
 
             {/* Structured 2-column Admin Workspace */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -783,7 +790,10 @@ export function AdminPage({
                 </div>
               </section>
 
-              {/* Right: Dynamic Sites CRUD */}
+              {/* Catalog management is folded; the owner profile remains visible. */}
+              <details className="lg:col-span-7 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
+                <summary className="cursor-pointer list-none flex items-center justify-between gap-3 text-sm font-semibold text-[#FF6B35]">Gestion du catalogue ({sites.length}) <span className="text-xs opacity-60">Ouvrir</span></summary>
+                <div className="pt-3">
               <section className="lg:col-span-7 rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-6 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -1051,6 +1061,8 @@ export function AdminPage({
                   </div>
                 )}
               </section>
+                </div>
+              </details>
             </div>
           </div>
         )}
