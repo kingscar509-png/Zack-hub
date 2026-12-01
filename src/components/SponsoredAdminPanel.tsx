@@ -32,6 +32,7 @@ export function SponsoredAdminPanel() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [paymentConfirmed, setPaymentConfirmed] = useState(false);
 
   const reload = async () => {
     setLoading(true);
@@ -52,6 +53,7 @@ export function SponsoredAdminPanel() {
 
   const startEdit = (site: SponsoredSite) => {
     setEditingId(site.id);
+    setPaymentConfirmed(false);
     setDraft({
       name: site.name, url: site.url, description: site.description, image_url: site.image_url,
       category: site.category, plan: site.plan, contacts: contactsFrom(site),
@@ -59,16 +61,29 @@ export function SponsoredAdminPanel() {
     setFeedback(null);
   };
 
-  const cancelEdit = () => { setEditingId(null); setDraft(emptyDraft()); };
+  const cancelEdit = () => { setEditingId(null); setDraft(emptyDraft()); setPaymentConfirmed(false); };
 
   const save = async () => {
     if (!draft.name.trim() || !/^https?:\/\//i.test(draft.url.trim())) {
       setFeedback('Ajoute un nom et une URL commençant par https:// ou http://.');
       return;
     }
+    const existing = items.find((item) => item.id === editingId);
+    if (!existing && !paymentConfirmed) {
+      setFeedback('Confirme que le paiement a été reçu et que le site a été vérifié avant sa publication.');
+      return;
+    }
+    if (existing && existing.status === 'active') {
+      const oldPrice = SPONSOR_PLANS[existing.plan].price;
+      const newPrice = SPONSOR_PLANS[draft.plan].price;
+      if (newPrice < oldPrice) {
+        setFeedback('La réduction de forfait est autorisée uniquement au renouvellement.');
+        return;
+      }
+      if (newPrice > oldPrice && !window.confirm(`Confirme que le supplément de ${newPrice - oldPrice} HTG a été reçu. La date d’expiration restera inchangée.`)) return;
+    }
     setBusy(true); setFeedback(null);
     try {
-      const existing = items.find((item) => item.id === editingId);
       const now = new Date();
       await saveSponsoredSite({
         ...(editingId ? { id: editingId } : {}),
@@ -165,6 +180,7 @@ export function SponsoredAdminPanel() {
           </div>
           <p className="text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Ne renseigne que les coordonnées que le propriétaire accepte de rendre publiques.</p>
         </div>
+        {!editingId && <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={paymentConfirmed} onChange={(e) => setPaymentConfirmed(e.target.checked)} className="mt-0.5" /><span>J’ai reçu le paiement et vérifié le site. La fiche sera publiée dès l’enregistrement.</span></label>}
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={() => void save()} className="inline-flex items-center gap-2 rounded-lg bg-[#FF6B35] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"><Save className="w-4 h-4" />{busy ? 'Enregistrement...' : 'Enregistrer la fiche'}</button>
           {editingId && <button type="button" onClick={cancelEdit} className="rounded-lg border px-4 py-2 text-sm">Annuler</button>}
