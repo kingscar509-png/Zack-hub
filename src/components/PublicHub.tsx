@@ -3,6 +3,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
   Check,
+  Facebook,
+  Link2,
+  Send,
   Copy,
   Github,
   Instagram,
@@ -33,6 +36,8 @@ import {
   type HubSite,
   type ProfileData,
   type SitePricing,
+  SPONSOR_PLANS,
+  type SponsoredSite,
 } from '../types/hub';
 import { SiteFavicon } from './SiteFavicon';
 import { ThemeToggle } from './ThemeToggle';
@@ -41,6 +46,7 @@ interface PublicHubProps {
   profile: ProfileData;
   profileLoading: boolean;
   sites: HubSite[];
+  sponsoredSites: SponsoredSite[];
   loading: boolean;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
@@ -104,12 +110,21 @@ export function PublicHub({
   profile,
   profileLoading,
   sites,
+  sponsoredSites,
   loading,
   theme,
   onToggleTheme,
   onNavigateAdmin,
   onNavigateSite,
 }: PublicHubProps) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const nextExpiry = sponsoredSites.reduce((min, site) => Math.min(min, site.expires_at.getTime()), Infinity);
+    if (!Number.isFinite(nextExpiry)) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(1000, nextExpiry - Date.now() + 50));
+    return () => window.clearTimeout(timer);
+  }, [sponsoredSites]);
+  const visibleSponsors = useMemo(() => sponsoredSites.filter((site) => site.expires_at.getTime() > now).sort((a, b) => SPONSOR_PLANS[b.plan].priority - SPONSOR_PLANS[a.plan].priority || a.created_at.getTime() - b.created_at.getTime()), [sponsoredSites, now]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
@@ -255,6 +270,39 @@ export function PublicHub({
 
   const whatsappNumber = (profile.socials.whatsapp || '').trim();
   const whatsappHref = whatsappNumber ? buildWhatsAppUrl(whatsappNumber) : '#';
+
+
+function SponsoredCard({ site }: { site: SponsoredSite }) {
+  const plan = SPONSOR_PLANS[site.plan];
+  const contactLinks = [
+    site.contacts.whatsapp ? { label: 'WhatsApp', href: buildWhatsAppUrl(site.contacts.whatsapp), icon: <MessageCircle className="w-3.5 h-3.5" /> } : null,
+    site.contacts.email ? { label: 'Email', href: `mailto:${site.contacts.email}`, icon: <Mail className="w-3.5 h-3.5" /> } : null,
+    site.contacts.website ? { label: 'Site officiel', href: site.contacts.website, icon: <Link2 className="w-3.5 h-3.5" /> } : null,
+    site.contacts.facebook ? { label: 'Facebook', href: site.contacts.facebook, icon: <Facebook className="w-3.5 h-3.5" /> } : null,
+    site.contacts.instagram ? { label: 'Instagram', href: site.contacts.instagram, icon: <Instagram className="w-3.5 h-3.5" /> } : null,
+    site.contacts.tiktok ? { label: 'TikTok', href: site.contacts.tiktok, icon: <TikTokIcon className="w-3.5 h-3.5" /> } : null,
+    site.contacts.telegram ? { label: 'Telegram', href: site.contacts.telegram.startsWith('https://') ? site.contacts.telegram : `https://t.me/${site.contacts.telegram.replace(/^@/, '')}`, icon: <Send className="w-3.5 h-3.5" /> } : null,
+    site.contacts.other ? { label: 'Autre contact', href: site.contacts.other, icon: <Link2 className="w-3.5 h-3.5" /> } : null,
+  ].filter((item): item is { label: string; href: string; icon: React.ReactNode } => Boolean(item));
+  return (
+    <article className="rounded-2xl border border-[#FF6B35]/25 bg-white dark:bg-[#191919] p-4 sm:p-5 space-y-3 shadow-sm">
+      <div className="flex items-start gap-3">
+        {site.image_url ? <img src={sanitizeImageSrc(site.image_url)} alt="" className="w-12 h-12 rounded-xl object-cover border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10" /> : <SiteFavicon url={site.url} name={site.name} size="sm" />}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wide text-[#FF6B35]">Sponsorisé</span>
+            <span className="text-[10px] rounded-full bg-[#FF6B35]/10 px-2 py-0.5 font-semibold">{plan.label}</span>
+          </div>
+          <h3 className="mt-1 text-sm font-semibold truncate">{site.name}</h3>
+          <p className="text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">{site.category}</p>
+        </div>
+      </div>
+      {site.description && <p className="text-xs leading-relaxed text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70">{site.description}</p>}
+      <a href={sanitizeHref(site.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white hover:bg-[#e85c29]">Découvrir le site <ArrowRight className="w-3.5 h-3.5" /></a>
+      {contactLinks.length > 0 && <div className="pt-2 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 flex flex-wrap gap-2">{contactLinks.map((item) => <a key={item.label} href={sanitizeHref(item.href)} target={item.href.startsWith('mailto:') ? undefined : '_blank'} rel="noopener noreferrer" aria-label={item.label} title={item.label} className="inline-flex items-center gap-1 rounded-lg border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 px-2.5 py-1.5 text-[11px] hover:border-[#FF6B35] hover:text-[#FF6B35]">{item.icon}<span>{item.label}</span></a>)}</div>}
+    </article>
+  );
+}
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAF8] text-[#1F1F1F] dark:bg-[#121212] dark:text-[#E5E5E5] transition-colors duration-200">
@@ -536,6 +584,16 @@ export function PublicHub({
             </div>
           </div>
         </section>
+
+        {visibleSponsors.length > 0 && (
+          <section id="sites-sponsorises" className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-2 px-1">
+              <div><h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">Sites sponsorisés</h2><p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des projets mis en avant sur Zack Hub</p></div>
+              <span className="text-[10px] text-[#1F1F1F]/50 dark:text-[#E5E5E5]/50">Contenu sponsorisé</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{visibleSponsors.map((site) => <SponsoredCard key={site.id} site={site} />)}</div>
+          </section>
+        )}
 
         {/* Search & 2 Filters Bar (Catégorie 18 + Prix 3) */}
         <section
