@@ -218,6 +218,18 @@ export function PublicHub({
     });
   }, [sites, searchQuery, selectedCategory, selectedPricing]);
 
+  const matchedSponsors = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return visibleSponsors.filter((site) => {
+      if (selectedCategory !== 'all' && site.category !== selectedCategory) return false;
+      if (!q) return true;
+      return [site.name, site.description, site.category].join(' ').toLowerCase().includes(q);
+    });
+  }, [visibleSponsors, searchQuery, selectedCategory]);
+
+  const isSearching = Boolean(searchQuery.trim() || selectedCategory !== 'all' || selectedPricing !== 'all');
+  const featuredSite = !isSearching ? pinnedSites[0] : undefined;
+
   const pinnedSites = useMemo(
     () => filteredSites.filter((s) => s.pinned),
     [filteredSites]
@@ -313,6 +325,21 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
             Zack Hub
           </a>
 
+          <div className="flex-1 min-w-0 max-w-xl">
+            <label className="relative block">
+              <Search className="w-4 h-4 text-[#1F1F1F]/40 dark:text-[#E5E5E5]/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Rechercher un site..."
+                aria-label="Recherche rapide Zack Hub"
+                autoComplete="off"
+                className="w-full min-w-0 pl-9 pr-3 py-2.5 rounded-full border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-white dark:bg-[#191919] text-xs sm:text-sm focus:outline-none focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/15"
+              />
+            </label>
+          </div>
+
           <nav
             aria-label="Navigation principale"
             className="hidden md:flex items-center gap-6 text-sm font-medium text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70"
@@ -380,6 +407,41 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
+
+              {/* Explorer Zack Hub */}
+              <nav aria-label="Explorer Zack Hub" className="space-y-3 rounded-xl border border-[#FF6B35]/20 bg-white dark:bg-[#191919] p-3.5">
+                <h2 className="font-display text-sm font-semibold">Explorer Zack Hub</h2>
+                <a href="#a-la-une" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-[#FF6B35]/8 hover:text-[#FF6B35]">
+                  <Pin className="w-4 h-4" /> Les pépites du web haïtien
+                </a>
+                <a href="#pepite-a-decouvrir" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-[#FF6B35]/8 hover:text-[#FF6B35]">
+                  <Sparkles className="w-4 h-4" /> La pépite à découvrir
+                </a>
+                <details className="rounded-lg px-2.5 py-2">
+                  <summary className="cursor-pointer text-sm font-medium hover:text-[#FF6B35]">Sites essentiels par besoin</summary>
+                  <div className="mt-2 grid grid-cols-1 gap-1 border-l border-[#FF6B35]/25 pl-3">
+                    {FIXED_CATEGORIES.filter((category) => category !== 'Autre' && category !== 'Mes projets').map((category) => (
+                      <button
+                        key={category}
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setSelectedCategory(category);
+                          setSelectedPricing('all');
+                          setMenuOpen(false);
+                          window.setTimeout(() => document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' }), 0);
+                        }}
+                        className="text-left rounded-md px-2 py-1.5 text-xs text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 hover:text-[#FF6B35] hover:bg-[#FF6B35]/8"
+                      >
+                        {category}
+                      </button>
+                    ))}
+                  </div>
+                </details>
+                <a href="#catalogue" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold hover:bg-[#FF6B35]/8 hover:text-[#FF6B35]">
+                  <Search className="w-4 h-4" /> Tous les sites
+                </a>
+              </nav>
 
               {/* Contact Direct */}
               <div className="space-y-3">
@@ -574,13 +636,13 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
             Explorez les sites, services et projets haïtiens.
           </p>
         </section>
-        {visibleSponsors.length > 0 && (
+        {matchedSponsors.length > 0 && (
           <section id="sites-sponsorises" className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-2 px-1">
-              <div><h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">Sites sponsorisés</h2><p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des projets mis en avant sur Zack Hub</p></div>
+              <div><h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">{isSearching ? 'Sites sponsorisés suggérés' : 'Sites sponsorisés'}</h2><p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des projets mis en avant sur Zack Hub</p></div>
               <span className="text-[10px] text-[#1F1F1F]/50 dark:text-[#E5E5E5]/50">Contenu sponsorisé</span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{visibleSponsors.map((site) => <SponsoredCard key={site.id} site={site} />)}</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{matchedSponsors.map((site) => <SponsoredCard key={site.id} site={site} />)}</div>
           </section>
         )}
 
@@ -605,6 +667,27 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
           </div>
         </section>
 
+        {!isSearching && featuredSite && (
+          <section id="pepite-a-decouvrir" className="space-y-4">
+            <div className="flex items-center gap-2 px-1">
+              <Sparkles className="w-4 h-4 text-[#FF6B35]" aria-hidden="true" />
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">La pépite à découvrir</h2>
+                <p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Un site sélectionné manuellement par Zack.</p>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-[#FF6B35]/25 bg-white dark:bg-[#191919] p-4 sm:p-5 flex flex-col sm:flex-row items-start gap-4">
+              <SiteFavicon url={featuredSite.url} name={featuredSite.name} size="lg" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-bold uppercase tracking-wide text-[#FF6B35]">{featuredSite.category} · Sélection Zack</p>
+                <h3 className="mt-1 font-display text-lg sm:text-xl font-semibold">{featuredSite.name}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70">{featuredSite.description_short || 'Un site choisi par Zack pour vous aider à découvrir une ressource utile.'}</p>
+                <button type="button" onClick={() => onNavigateSite(featuredSite.id)} className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white hover:bg-[#e85c29]">Découvrir la fiche <ArrowRight className="w-3.5 h-3.5" /></button>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Section "À la une" (Pinned Sites in 2 Columns) */}
         {pinnedSites.length > 0 && (
           <section id="a-la-une" className="space-y-4">
@@ -614,7 +697,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {pinnedSites.map((site) => (
+              {pinnedSites.filter((site) => isSearching || site.id !== featuredSite?.id).map((site) => (
                 <SiteCard key={site.id} site={site} onOpen={onNavigateSite} />
               ))}
             </div>
@@ -625,7 +708,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
         <section id="catalogue" className="space-y-4">
           <div className="flex items-baseline justify-between px-1">
             <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">
-              {pinnedSites.length > 0 ? 'Autres sites & outils' : 'Explorer les sites'}
+              {isSearching ? 'Sites ajoutés par Zack' : pinnedSites.length > 0 ? 'Autres sites & outils' : 'Explorer les sites'}
             </h2>
             <span className="text-xs font-medium text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 tabular-nums">
               {regularSites.length}{' '}
