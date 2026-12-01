@@ -119,6 +119,37 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+
+    function isValidSponsorContacts(contacts) {
+      return contacts is map &&
+        contacts.keys().hasAll(['whatsapp', 'email', 'website', 'facebook', 'instagram', 'tiktok', 'telegram', 'other']) &&
+        contacts.keys().hasOnly(['whatsapp', 'email', 'website', 'facebook', 'instagram', 'tiktok', 'telegram', 'other']) &&
+        contacts.whatsapp is string && contacts.whatsapp.size() <= 500 &&
+        contacts.email is string && contacts.email.size() <= 500 &&
+        contacts.website is string && contacts.website.size() <= 500 &&
+        contacts.facebook is string && contacts.facebook.size() <= 500 &&
+        contacts.instagram is string && contacts.instagram.size() <= 500 &&
+        contacts.tiktok is string && contacts.tiktok.size() <= 500 &&
+        contacts.telegram is string && contacts.telegram.size() <= 500 &&
+        contacts.other is string && contacts.other.size() <= 500;
+    }
+
+    function isValidSponsor(data) {
+      return data is map &&
+        data.keys().hasAll(['name', 'url', 'description', 'image_url', 'category', 'plan', 'status', 'contacts', 'starts_at', 'expires_at', 'created_at', 'updated_at']) &&
+        data.keys().hasOnly(['name', 'url', 'description', 'image_url', 'category', 'plan', 'status', 'contacts', 'starts_at', 'expires_at', 'created_at', 'updated_at']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.url is string && data.url.size() >= 8 && data.url.size() <= 1000 &&
+        data.description is string && data.description.size() <= 2000 &&
+        data.image_url is string && data.image_url.size() <= 1000 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.plan in ['essentiel', 'visibilite_plus', 'premium'] &&
+        data.status in ['active', 'expired'] &&
+        isValidSponsorContacts(data.contacts) &&
+        data.starts_at is timestamp && data.expires_at is timestamp && data.expires_at > data.starts_at &&
+        data.created_at is timestamp && data.updated_at is timestamp;
+    }
+
     match /test/connection {
       allow get: if true;
       allow list, write: if false;
@@ -172,6 +203,19 @@ service cloud.firestore {
           'order'
         ]);
       allow delete: if isValidId(siteId) && isAdmin();
+    }
+
+    match /sponsored_sites/{sponsorId} {
+      allow get: if isValidId(sponsorId) &&
+        (isAdmin() || (resource.data.status == 'active' && resource.data.expires_at > request.time));
+      allow list: if isAdmin() ||
+        (resource.data.status == 'active' && resource.data.expires_at > request.time);
+      allow create: if isValidId(sponsorId) && isAdmin() && isValidSponsor(incoming()) &&
+        incoming().created_at == request.time && incoming().updated_at == request.time;
+      allow update: if isValidId(sponsorId) && isAdmin() && isValidSponsor(incoming()) &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time;
+      allow delete: if isValidId(sponsorId) && isAdmin();
     }
 
     match /links/{linkId} {
