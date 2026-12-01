@@ -119,11 +119,14 @@ export function PublicHub({
 }: PublicHubProps) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
-    const nextExpiry = sponsoredSites.reduce((min, site) => Math.min(min, site.expires_at.getTime()), Infinity);
+    const nextExpiry = sponsoredSites.reduce(
+      (min, site) => site.expires_at.getTime() > now ? Math.min(min, site.expires_at.getTime()) : min,
+      Infinity
+    );
     if (!Number.isFinite(nextExpiry)) return;
     const timer = window.setTimeout(() => setNow(Date.now()), Math.max(1000, nextExpiry - Date.now() + 50));
     return () => window.clearTimeout(timer);
-  }, [sponsoredSites]);
+  }, [sponsoredSites, now]);
   const visibleSponsors = useMemo(() => sponsoredSites.filter((site) => site.expires_at.getTime() > now).sort((a, b) => SPONSOR_PLANS[b.plan].priority - SPONSOR_PLANS[a.plan].priority || a.created_at.getTime() - b.created_at.getTime()), [sponsoredSites, now]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
