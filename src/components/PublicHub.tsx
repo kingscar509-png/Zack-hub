@@ -15,6 +15,7 @@ import {
   Pin,
   Search,
   Sparkles,
+  SlidersHorizontal,
   X,
   Youtube,
 } from 'lucide-react';
@@ -86,7 +87,10 @@ function SiteCard({ site, onOpen }: { site: HubSite; onOpen: (siteId: string) =>
       <SiteFavicon url={site.url} name={site.name} size="sm" />
       <div className="min-w-0 flex-1">
         <h3 className="text-sm font-semibold truncate group-hover:text-[#FF6B35] transition-colors">{site.name}</h3>
-        <p className="mt-0.5 text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 truncate">{site.category}</p>
+        <div className="mt-1 flex min-w-0 items-center gap-2">
+          <p className="min-w-0 truncate text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">{site.category}</p>
+          <span className="shrink-0 rounded-md border border-[#64748B]/20 bg-[#64748B]/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-[#475569] dark:text-[#CBD5E1]">{PRICING_META[site.pricing].label}</span>
+        </div>
       </div>
       <ArrowRight className="w-4 h-4 shrink-0 text-[#FF6B35] group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
     </button>
@@ -641,18 +645,19 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
             <details className="relative shrink-0 text-left">
               <summary
                 aria-label="Filtrer par tarif"
-                className="flex h-[54px] sm:h-[68px] cursor-pointer list-none items-center justify-center gap-2 rounded-full border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] px-3 sm:px-4 text-xs sm:text-sm font-semibold shadow-md hover:border-[#FF6B35] hover:text-[#FF6B35] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35] [&::-webkit-details-marker]:hidden"
+                className="flex h-[54px] sm:h-[68px] cursor-pointer list-none items-center justify-center gap-2 rounded-2xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-white dark:bg-[#191919] px-3 sm:px-4 text-xs sm:text-sm font-semibold shadow-sm hover:border-[#FF6B35]/60 hover:bg-[#FF6B35]/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35] [&::-webkit-details-marker]:hidden"
               >
-                <span aria-hidden="true">☷</span>
-                <span>{selectedPricing === 'all' ? 'Prix' : PRICING_META[selectedPricing].label}</span>
-                <span aria-hidden="true" className="text-[10px]">▾</span>
+                <SlidersHorizontal className="h-4 w-4 text-[#FF6B35]" aria-hidden="true" />
+                <span>{selectedPricing === 'all' ? 'Tarifs' : PRICING_META[selectedPricing].label}</span>
+                <span aria-hidden="true" className="text-[10px] text-[#1F1F1F]/50 dark:text-[#E5E5E5]/50">▾</span>
               </summary>
-              <div className="absolute right-0 top-full z-40 mt-2 min-w-[175px] rounded-xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-white dark:bg-[#191919] p-1.5 shadow-xl">
+              <div className="absolute right-0 top-full z-40 mt-2 min-w-[210px] rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-1.5 shadow-xl">
                 <button type="button" onClick={(e) => { setSelectedPricing('all'); e.currentTarget.closest('details')?.removeAttribute('open'); }} className={`flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${selectedPricing === 'all' ? 'bg-[#FF6B35]/10 text-[#FF6B35] font-semibold' : 'hover:bg-[#FF6B35]/8'}`}>Tous les prix</button>
                 {(['gratuit', 'freemium', 'payant'] as const).map((tier) => {
                   const meta = PRICING_META[tier];
                   const active = selectedPricing === tier;
-                  return <button key={tier} type="button" onClick={(e) => { setSelectedPricing(tier); e.currentTarget.closest('details')?.removeAttribute('open'); }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${active ? 'bg-[#FF6B35]/10 text-[#FF6B35] font-semibold' : 'hover:bg-[#FF6B35]/8'}`}><span aria-hidden="true">{meta.dot}</span><span>{meta.label}</span>{active && <span className="ml-auto" aria-hidden="true">✓</span>}</button>;
+                  const helper = tier === 'gratuit' ? 'Accès sans paiement' : tier === 'freemium' ? 'Gratuit avec options payantes' : 'Paiement requis';
+                  return <button key={tier} type="button" onClick={(e) => { setSelectedPricing(tier); e.currentTarget.closest('details')?.removeAttribute('open'); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${active ? 'bg-[#FF6B35]/10 text-[#FF6B35]' : 'text-[#1F1F1F] dark:text-[#E5E5E5] hover:bg-[#64748B]/[0.07]'}`}><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{meta.label}</span><span className="mt-0.5 block text-[11px] text-[#64748B] dark:text-[#94A3B8]">{helper}</span></span>{active && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}</button>;
                 })}
               </div>
             </details>
