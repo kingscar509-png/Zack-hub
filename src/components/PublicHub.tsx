@@ -81,7 +81,7 @@ function SiteCard({ site, onOpen }: { site: HubSite; onOpen: (siteId: string) =>
     <button
       type="button"
       onClick={() => onOpen(site.id)}
-      className="group flex w-full items-center gap-3 text-left rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] px-3.5 py-3 hover:border-[#FF6B35] hover:bg-[#FF6B35]/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35]"
+      className="group flex w-full items-center gap-3 text-left rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] px-3.5 py-3 shadow-sm hover:shadow-md hover:border-[#FF6B35] hover:bg-[#FF6B35]/[0.03] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35]"
     >
       <SiteFavicon url={site.url} name={site.name} size="sm" />
       <div className="min-w-0 flex-1">
@@ -619,7 +619,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
         )}
 
       {/* Main search-first homepage */}
-      <main className="flex-1 w-full max-w-[1180px] mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-10 space-y-8">
+      <main className="flex-1 w-full max-w-[1180px] mx-auto px-5 sm:px-8 pt-12 sm:pt-20 pb-10 space-y-8">
         <section aria-label="Recherche Zack" className="mx-auto w-full max-w-3xl text-center space-y-5">
           <h1 className="font-display text-6xl sm:text-8xl font-extrabold tracking-tight text-[#FF6B35]">ZACK</h1>
           <p className="text-base sm:text-xl font-medium text-[#1F1F1F]/75 dark:text-[#E5E5E5]/75">
@@ -743,10 +743,11 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
               ))}
             </div>
           ) : filteredSites.length === 0 ? (
-            <div className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-8 text-center space-y-2">
-              <p className="text-sm font-medium">
-                Aucun site ne correspond à votre recherche ou vos filtres.
+            <div className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-8 sm:p-10 text-center space-y-3 shadow-sm">
+              <p className="text-base font-semibold tracking-tight">
+                Aucun site trouvé
               </p>
+              <p className="mx-auto max-w-md text-sm leading-relaxed text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60">Essayez un autre mot-clé ou retirez les filtres pour découvrir les sites disponibles.</p>
               <button
                 type="button"
                 onClick={() => {
@@ -754,7 +755,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                   setSelectedCategory('all');
                   setSelectedPricing('all');
                 }}
-                className="text-xs font-semibold text-[#FF6B35] hover:underline cursor-pointer"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#FF6B35] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#e85c29] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35] focus-visible:ring-offset-2"
               >
                 Afficher tous les sites
               </button>
