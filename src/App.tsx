@@ -1,12 +1,13 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PublicHub } from './components/PublicHub';
-import { subscribeHubProfile, subscribeHubSites, subscribeActiveSponsoredSites } from './lib/firebasePublic';
+import { subscribeHubProfile, subscribeHubSites, subscribeHubSections, subscribeActiveSponsoredSites } from './lib/firebasePublic';
 import {
   DEFAULT_PROFILE,
   type HubSite,
   type ProfileData,
   type SponsoredSite,
+  type HubSections,
 } from './types/hub';
 
 const AdminPage = lazy(() => import('./components/AdminPage').then((module) => ({ default: module.AdminPage })));
@@ -71,6 +72,7 @@ function AppContent() {
   const [profileLoading, setProfileLoading] = useState<boolean>(true);
   const [sites, setSites] = useState<HubSite[]>([]);
   const [sponsoredSites, setSponsoredSites] = useState<SponsoredSite[]>([]);
+  const [hubSections, setHubSections] = useState<HubSections | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
@@ -84,6 +86,11 @@ function AppContent() {
         setProfileLoading(false);
         setLoading(false);
       }
+    );
+
+    const unsubSections = subscribeHubSections(
+      (nextSections) => setHubSections(nextSections),
+      () => setHubSections(null)
     );
 
     const unsubSponsors = subscribeActiveSponsoredSites(
@@ -105,6 +112,7 @@ function AppContent() {
       unsubProfile();
       unsubSites();
       unsubSponsors();
+      unsubSections();
     };
   }, []);
 
@@ -175,6 +183,7 @@ function AppContent() {
       profileLoading={profileLoading}
       sites={sites}
       sponsoredSites={sponsoredSites}
+      sections={hubSections}
       loading={loading}
       theme={theme}
       onToggleTheme={toggleTheme}

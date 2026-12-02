@@ -188,6 +188,49 @@ export function getFaviconUrl(rawUrl: string): string {
 }
 
 
+export interface HubSections {
+  featured_site_id: string;
+  pepite_site_ids: string[];
+  essential_categories: string[];
+}
+
+export const DEFAULT_ESSENTIAL_CATEGORIES = FIXED_CATEGORIES.filter(
+  (category) => category !== 'Autre' && category !== 'Mes projets'
+);
+
+export const DEFAULT_HUB_SECTIONS: HubSections = {
+  featured_site_id: '',
+  pepite_site_ids: [],
+  essential_categories: [...DEFAULT_ESSENTIAL_CATEGORIES],
+};
+
+export function normalizeHubSections(value: unknown): HubSections {
+  const raw = value && typeof value === 'object' ? value as Record<string, unknown> : {};
+  const pepiteIds = Array.isArray(raw.pepite_site_ids)
+    ? raw.pepite_site_ids
+        .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+        .map((id) => id.trim().slice(0, 128))
+        .filter((id, index, items) => items.indexOf(id) === index)
+        .slice(0, 100)
+    : [];
+  const categories = Array.isArray(raw.essential_categories)
+    ? raw.essential_categories.filter(
+        (category): category is string =>
+          typeof category === 'string' &&
+          FIXED_CATEGORIES.includes(category as never) &&
+          category !== 'Autre' &&
+          category !== 'Mes projets'
+      ).filter((category, index, items) => items.indexOf(category) === index)
+    : [...DEFAULT_ESSENTIAL_CATEGORIES];
+  return {
+    featured_site_id: typeof raw.featured_site_id === 'string'
+      ? raw.featured_site_id.trim().slice(0, 128)
+      : '',
+    pepite_site_ids: pepiteIds,
+    essential_categories: categories.slice(0, 22),
+  };
+}
+
 export type SponsorPlan = 'essentiel' | 'visibilite_plus' | 'premium';
 export type SponsorStatus = 'active' | 'expired';
 

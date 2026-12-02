@@ -23,6 +23,7 @@ import {
   buildWhatsAppUrl,
   extractDomainLabel,
   FIXED_CATEGORIES,
+  DEFAULT_ESSENTIAL_CATEGORIES,
   PRICING_META,
   sanitizeHref,
   sanitizeImageSrc,
@@ -31,6 +32,7 @@ import {
   type SitePricing,
   SPONSOR_PLANS,
   type SponsoredSite,
+  type HubSections,
 } from '../types/hub';
 import { SiteFavicon } from './SiteFavicon';
 import { ThemeToggle } from './ThemeToggle';
@@ -40,6 +42,7 @@ interface PublicHubProps {
   profileLoading: boolean;
   sites: HubSite[];
   sponsoredSites: SponsoredSite[];
+  sections: HubSections | null;
   loading: boolean;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
@@ -95,6 +98,7 @@ export function PublicHub({
   profileLoading,
   sites,
   sponsoredSites,
+  sections,
   loading,
   theme,
   onToggleTheme,
@@ -234,12 +238,27 @@ export function PublicHub({
     [filteredSites]
   );
 
-  const regularSites = useMemo(
-    () => filteredSites.filter((s) => !s.pinned),
-    [filteredSites]
+  const pepiteSites = useMemo(
+    () => sections
+      ? filteredSites.filter((site) => sections.pepite_site_ids.includes(site.id))
+      : pinnedSites,
+    [filteredSites, sections, pinnedSites]
   );
 
-  const featuredSite = !isSearching ? pinnedSites[0] : undefined;
+  const featuredSite = !isSearching
+    ? sections
+      ? sites.find((site) => site.id === sections.featured_site_id)
+      : pinnedSites[0]
+    : undefined;
+
+  const regularSites = useMemo(
+    () => filteredSites.filter((site) =>
+      sections
+        ? !sections.pepite_site_ids.includes(site.id) && site.id !== featuredSite?.id
+        : !site.pinned
+    ),
+    [filteredSites, sections, featuredSite]
+  );
 
   const socialItems = [
     {
@@ -421,7 +440,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                 <details className="rounded-lg px-2.5 py-2">
                   <summary className="cursor-pointer text-sm font-medium hover:text-[#FF6B35]">Sites essentiels par besoin</summary>
                   <div className="mt-2 grid grid-cols-1 gap-1 border-l border-[#FF6B35]/25 pl-3">
-                    {FIXED_CATEGORIES.filter((category) => category !== 'Autre' && category !== 'Mes projets').map((category) => (
+                    {(sections?.essential_categories ?? DEFAULT_ESSENTIAL_CATEGORIES).map((category) => (
                       <button
                         key={category}
                         type="button"
@@ -690,7 +709,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
         )}
 
         {/* Section "À la une" (Pinned Sites in 2 Columns) */}
-        {pinnedSites.some((site) => isSearching || site.id !== featuredSite?.id) && (
+        {pepiteSites.some((site) => isSearching || site.id !== featuredSite?.id) && (
           <section id="a-la-une" className="space-y-4">
             <div className="flex items-center gap-2 px-1">
               <Pin className="w-4 h-4 text-[#FF6B35]" aria-hidden="true" />
@@ -698,7 +717,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {pinnedSites.filter((site) => isSearching || site.id !== featuredSite?.id).map((site) => (
+              {pepiteSites.filter((site) => isSearching || site.id !== featuredSite?.id).map((site) => (
                 <SiteCard key={site.id} site={site} onOpen={onNavigateSite} />
               ))}
             </div>
@@ -709,7 +728,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
         <section id="catalogue" className="space-y-4">
           <div className="flex items-baseline justify-between px-1">
             <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">
-              {isSearching ? 'Sites ajoutés par Zack' : pinnedSites.length > 0 ? 'Autres sites & outils' : 'Explorer les sites'}
+              {isSearching ? 'Sites ajoutés par Zack' : pepiteSites.length > 0 ? 'Autres sites & outils' : 'Explorer les sites'}
             </h2>
             <span className="text-xs font-medium text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 tabular-nums">
               {regularSites.length}{' '}

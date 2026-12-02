@@ -25,6 +25,8 @@ import {
   type SitePricing,
   type SponsoredSite,
   type SponsorContacts,
+  type HubSections,
+  normalizeHubSections,
 } from '../types/hub';
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
@@ -165,6 +167,19 @@ export function subscribeHubProfile(
   }, (error) => {
     if (onError) onError(error);
     else console.error('Erreur de lecture du profil Zack Hub:', error);
+  });
+}
+
+export function subscribeHubSections(
+  onData: (sections: HubSections | null) => void,
+  onError?: (error: unknown) => void
+): Unsubscribe {
+  return onSnapshot(doc(db, 'hub_config', 'sections'), (snapshot) => {
+    onData(snapshot.exists() ? normalizeHubSections(snapshot.data()) : null);
+  }, (error) => {
+    onData(null);
+    if (onError) onError(error);
+    else console.error('Erreur de lecture de la configuration des sections:', error);
   });
 }
 

@@ -43,6 +43,8 @@ import {
   type SponsoredSite,
   type SponsorPlan,
   type SponsorContacts,
+  type HubSections,
+  normalizeHubSections,
   EMPTY_SPONSOR_CONTACTS,
 } from '../types/hub';
 
@@ -585,6 +587,25 @@ export async function saveHubDataToFirebase(
   return { error: null };
 }
 
+
+export async function fetchHubSectionsForAdmin(): Promise<HubSections | null> {
+  if (!isAuthorizedAdminUser(auth.currentUser)) {
+    throw new Error('Accès administrateur requis.');
+  }
+  const snapshot = await getDoc(doc(db, 'hub_config', 'sections'));
+  return snapshot.exists() ? normalizeHubSections(snapshot.data()) : null;
+}
+
+export async function saveHubSections(sections: HubSections): Promise<void> {
+  if (!isAuthorizedAdminUser(auth.currentUser)) {
+    throw new Error('Accès administrateur requis.');
+  }
+  const clean = normalizeHubSections(sections);
+  await setDoc(doc(db, 'hub_config', 'sections'), {
+    ...clean,
+    updatedAt: serverTimestamp(),
+  });
+}
 
 function mapDocToSponsoredSite(id: string, data: Record<string, unknown>): SponsoredSite {
   const dateValue = (value: unknown, fallback = new Date()): Date => {
