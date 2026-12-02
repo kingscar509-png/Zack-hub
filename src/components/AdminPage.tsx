@@ -6,6 +6,7 @@ import {
   ArrowUp,
   Check,
   Copy,
+  ClipboardList,
   ExternalLink,
   Eye,
   EyeOff,
@@ -50,6 +51,7 @@ import {
 import { SiteFavicon } from './SiteFavicon';
 import { SponsoredAdminPanel } from './SponsoredAdminPanel';
 import { HubSectionsAdmin } from './HubSectionsAdmin';
+import { SiteSubmissionAdminPanel } from './SiteSubmissionAdminPanel';
 import { ThemeToggle } from './ThemeToggle';
 
 interface AdminPageProps {
@@ -513,10 +515,11 @@ export function AdminPage({
 
             <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-4 sm:p-5 space-y-3">
               <div className="flex items-center gap-2 text-sm font-semibold"><LayoutDashboard className="w-4 h-4 text-[#FF6B35]" />Centre de gestion</div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
                 {[
                   { id: 'overview', label: 'Vue générale', icon: LayoutDashboard },
                   { id: 'catalog', label: 'Catalogue', icon: Layers },
+                  { id: 'requests', label: 'Demandes sites', icon: ClipboardList },
                   { id: 'sections', label: 'Accueil public', icon: Globe },
                   { id: 'sponsors', label: 'Visibilité payante', icon: Megaphone },
                   { id: 'profile', label: 'Profil & contacts', icon: UserRound },
@@ -585,6 +588,8 @@ export function AdminPage({
                 )}
               </div>
             )}
+
+            {adminSection === 'requests' && <div className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-4 sm:p-5"><SiteSubmissionAdminPanel /></div>}
 
             {adminSection === 'sections' && <div className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5"><HubSectionsAdmin sites={sites} /></div>}
 
