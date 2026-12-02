@@ -829,8 +829,8 @@ export async function submitSiteListing(input: {
 }
 
 export function subscribeMySiteSubmissions(uid: string, onData: (items: SiteSubmission[]) => void, onError?: (error: unknown) => void): Unsubscribe {
-  const requestsQuery = query(collection(db, 'site_submissions'), where('ownerUid', '==', uid), orderBy('createdAt', 'desc'));
-  return onSnapshot(requestsQuery, (snapshot) => onData(snapshot.docs.map((item) => mapSiteSubmission(item.id, item.data()))), (error) => {
+  const requestsQuery = query(collection(db, 'site_submissions'), where('ownerUid', '==', uid));
+  return onSnapshot(requestsQuery, (snapshot) => onData(snapshot.docs.map((item) => mapSiteSubmission(item.id, item.data())).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())), (error) => {
     if (onError) onError(error);
     else handleFirestoreError(error, OperationType.LIST, 'site_submissions');
   });
