@@ -78,6 +78,20 @@ service cloud.firestore {
         (tags.size() == 0 || (tags[0] is string && tags[0].size() <= 50));
     }
 
+    function isValidSiteOwnerContacts(contacts) {
+      return contacts is map &&
+        contacts.keys().hasAll(['whatsapp', 'email', 'website', 'facebook', 'instagram', 'tiktok', 'telegram', 'other']) &&
+        contacts.keys().hasOnly(['whatsapp', 'email', 'website', 'facebook', 'instagram', 'tiktok', 'telegram', 'other']) &&
+        contacts.whatsapp is string && contacts.whatsapp.size() <= 500 &&
+        contacts.email is string && contacts.email.size() <= 500 &&
+        contacts.website is string && contacts.website.size() <= 500 &&
+        contacts.facebook is string && contacts.facebook.size() <= 500 &&
+        contacts.instagram is string && contacts.instagram.size() <= 500 &&
+        contacts.tiktok is string && contacts.tiktok.size() <= 500 &&
+        contacts.telegram is string && contacts.telegram.size() <= 500 &&
+        contacts.other is string && contacts.other.size() <= 500;
+    }
+
     function isValidSite(data) {
       return data is map &&
         data.keys().hasAll([
@@ -104,8 +118,10 @@ service cloud.firestore {
           'pinned',
           'is_mine',
           'order',
-          'createdAt'
+          'createdAt',
+          'owner_contacts'
         ]) &&
+        (!data.keys().hasAny(['owner_contacts']) || isValidSiteOwnerContacts(data.owner_contacts)) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
         data.url is string && data.url.size() >= 1 && data.url.size() <= 1000 &&
         data.description_short is string && data.description_short.size() <= 300 &&
@@ -200,7 +216,8 @@ service cloud.firestore {
           'tags',
           'pinned',
           'is_mine',
-          'order'
+          'order',
+          'owner_contacts'
         ]);
       allow delete: if isValidId(siteId) && isAdmin();
     }

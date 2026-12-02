@@ -20,3 +20,8 @@
 10. Invalid `siteId` path poisoning -> PERMISSION_DENIED
 11. Unauthenticated read/list of legacy `/links` -> PERMISSION_DENIED
 12. Unconstrained write to arbitrary collection `/secrets/doc1` -> PERMISSION_DENIED
+
+6. Optional `owner_contacts` on `/sites/{siteId}` is limited to the eight approved contact channels, each at most 500 characters; only the verified administrator can change it.
+7. `/sponsored_sites/{sponsorId}` is publicly readable only for active sponsor records under the deployed rules; sponsor mutations are restricted to the verified administrator and validated against the plan/status/expiry schema.
+8. `/hub_config/sections` is publicly readable by document get only and writable only by the verified administrator; its allowed fields are `featured_site_id`, `pepite_site_ids`, `essential_categories`, and server `updatedAt`.
+9. All other collections remain denied by default.

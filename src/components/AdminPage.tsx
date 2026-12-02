@@ -43,6 +43,7 @@ import {
 } from '../types/hub';
 import { SiteFavicon } from './SiteFavicon';
 import { SponsoredAdminPanel } from './SponsoredAdminPanel';
+import { HubSectionsAdmin } from './HubSectionsAdmin';
 import { ThemeToggle } from './ThemeToggle';
 
 interface AdminPageProps {
@@ -554,6 +555,8 @@ export function AdminPage({
                 )}
               </div>
             )}
+
+            <HubSectionsAdmin sites={sites} />
 
             <details className="rounded-xl border border-[#FF6B35]/20 bg-white dark:bg-[#191919] p-3.5">
               <summary className="cursor-pointer list-none flex items-center justify-between gap-3 text-sm font-semibold text-[#FF6B35]">Gestion des sites sponsorisés <span className="text-xs opacity-60">Ouvrir</span></summary>

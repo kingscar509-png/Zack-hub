@@ -39,12 +39,30 @@
           "type": "object",
           "description": "Social links and WhatsApp contact number",
           "properties": {
-            "twitter": { "type": "string", "maxLength": 500 },
-            "instagram": { "type": "string", "maxLength": 500 },
-            "youtube": { "type": "string", "maxLength": 500 },
-            "github": { "type": "string", "maxLength": 500 },
-            "tiktok": { "type": "string", "maxLength": 500 },
-            "whatsapp": { "type": "string", "maxLength": 60 }
+            "twitter": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "instagram": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "youtube": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "github": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "tiktok": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "whatsapp": {
+              "type": "string",
+              "maxLength": 60
+            }
           }
         },
         "updatedAt": {
@@ -99,7 +117,11 @@
         },
         "pricing": {
           "type": "string",
-          "enum": ["gratuit", "freemium", "payant"],
+          "enum": [
+            "gratuit",
+            "freemium",
+            "payant"
+          ],
           "description": "Pricing tier"
         },
         "tags": {
@@ -122,6 +144,44 @@
           "type": "string",
           "format": "date-time",
           "description": "Server timestamp of creation"
+        },
+        "owner_contacts": {
+          "type": "object",
+          "description": "Optional public contact channels for the site owner.",
+          "properties": {
+            "whatsapp": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "email": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "website": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "facebook": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "instagram": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "tiktok": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "telegram": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "other": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
         }
       },
       "required": [
@@ -137,16 +197,66 @@
         "order",
         "createdAt"
       ]
+    },
+    "HubSections": {
+      "title": "HubSections",
+      "description": "Public homepage section selections managed by the verified Zack Hub administrator.",
+      "type": "object",
+      "properties": {
+        "featured_site_id": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "ID of the selected featured site."
+        },
+        "pepite_site_ids": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "description": "Site IDs selected independently for the Pépite section."
+        },
+        "essential_categories": {
+          "type": "array",
+          "maxItems": 22,
+          "items": {
+            "type": "string"
+          },
+          "description": "Categories displayed in the essential needs menu."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "featured_site_id",
+        "pepite_site_ids",
+        "essential_categories",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
     "/profile/{profileId}": {
-      "schema": { "$ref": "#/entities/Profile" },
+      "schema": {
+        "$ref": "#/entities/Profile"
+      },
       "description": "Public hub profile document (ID 'main'). Readable by anyone, writable only by verified admin kingscar509@gmail.com."
     },
     "/sites/{siteId}": {
-      "schema": { "$ref": "#/entities/HubSite" },
+      "schema": {
+        "$ref": "#/entities/HubSite"
+      },
       "description": "Public curated sites directory. Readable by anyone, writable only by verified admin kingscar509@gmail.com."
+    },
+    "/hub_config/sections": {
+      "schema": {
+        "$ref": "#/entities/HubSections"
+      },
+      "description": "Homepage section configuration. Publicly readable by document get, writable only by verified admin."
     }
   }
 }
