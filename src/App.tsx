@@ -12,6 +12,7 @@ import {
 
 const AdminPage = lazy(() => import('./components/AdminPage').then((module) => ({ default: module.AdminPage })));
 const SiteDetailPage = lazy(() => import('./components/SiteDetailPage').then((module) => ({ default: module.SiteDetailPage })));
+const SiteSubmissionPage = lazy(() => import('./components/SiteSubmissionPage').then((module) => ({ default: module.SiteSubmissionPage })));
 
 function RouteLoading() {
   return (
@@ -24,6 +25,7 @@ function RouteLoading() {
 type AppRoute =
   | { type: 'home' }
   | { type: 'admin' }
+  | { type: 'submission' }
   | { type: 'site'; id: string };
 
 function resolveRoute(): AppRoute {
@@ -33,6 +35,9 @@ function resolveRoute(): AppRoute {
       ? rawHash
       : window.location.pathname;
 
+  if (path === '/fais-connaitre-projet' || path.startsWith('/fais-connaitre-projet/')) {
+    return { type: 'submission' };
+  }
   if (path === '/zack-gestion-prive' || path.startsWith('/zack-gestion-prive/')) {
     return { type: 'admin' };
   }
@@ -162,6 +167,14 @@ function AppContent() {
     );
   }
 
+  if (route.type === 'submission') {
+    return (
+      <Suspense fallback={<RouteLoading />}>
+        <SiteSubmissionPage onNavigateHome={() => navigateToPath('/')} />
+      </Suspense>
+    );
+  }
+
   if (route.type === 'site') {
     return (
       <Suspense fallback={<RouteLoading />}>
@@ -187,6 +200,7 @@ function AppContent() {
       theme={theme}
       onToggleTheme={toggleTheme}
       onNavigateAdmin={() => navigateToPath('/zack-gestion-prive')}
+      onNavigateSubmission={() => navigateToPath('/fais-connaitre-projet')}
       onNavigateSite={(id) => navigateToPath(`/site/${encodeURIComponent(id)}`)}
     />
   );
