@@ -80,25 +80,22 @@ export interface HubSite {
 
 export const PRICING_META: Record<
   SitePricing,
-  { label: string; dot: string; badgeClass: string }
+  { label: string; badgeClass: string }
 > = {
   gratuit: {
     label: 'Gratuit',
-    dot: '🟢',
     badgeClass:
-      'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/25',
+      'text-[#475569] dark:text-[#CBD5E1] bg-[#64748B]/[0.06] border-[#64748B]/20',
   },
   freemium: {
     label: 'Freemium',
-    dot: '🟠',
     badgeClass:
-      'text-[#c94718] dark:text-[#FF8A5E] bg-[#FF6B35]/12 border-[#FF6B35]/30',
+      'text-[#475569] dark:text-[#CBD5E1] bg-[#64748B]/[0.06] border-[#64748B]/20',
   },
   payant: {
     label: 'Payant',
-    dot: '🔴',
     badgeClass:
-      'text-rose-700 dark:text-rose-300 bg-rose-500/10 border-rose-500/25',
+      'text-[#475569] dark:text-[#CBD5E1] bg-[#64748B]/[0.06] border-[#64748B]/20',
   },
 };
 
