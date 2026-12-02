@@ -345,21 +345,6 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
             Zack Hub
           </a>
 
-          <div className="flex-1 min-w-0 max-w-xl">
-            <label className="relative block">
-              <Search className="w-4 h-4 text-[#1F1F1F]/40 dark:text-[#E5E5E5]/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Rechercher un site..."
-                aria-label="Recherche rapide Zack Hub"
-                autoComplete="off"
-                className="w-full min-w-0 pl-9 pr-3 py-2.5 rounded-full border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-white dark:bg-[#191919] text-xs sm:text-sm focus:outline-none focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/15"
-              />
-            </label>
-          </div>
-
           <nav
             aria-label="Navigation principale"
             className="hidden md:flex items-center gap-6 text-sm font-medium text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70"
@@ -427,6 +412,38 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
+
+              {/* Recherche rapide déplacée dans le menu hamburger */}
+              <section aria-labelledby="quick-search-title" className="space-y-3 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
+                <h2 id="quick-search-title" className="font-display text-sm font-semibold">Recherche rapide</h2>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setMenuOpen(false);
+                    window.setTimeout(() => document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' }), 0);
+                  }}
+                  className="space-y-2"
+                >
+                  <label className="relative block">
+                    <Search className="w-4 h-4 text-[#1F1F1F]/40 dark:text-[#E5E5E5]/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+                    <input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Rechercher un site..."
+                      aria-label="Recherche rapide Zack Hub"
+                      autoComplete="off"
+                      className="w-full min-w-0 pl-9 pr-3 py-2.5 rounded-xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/15"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="w-full rounded-lg bg-[#FF6B35] px-3 py-2.5 text-sm font-semibold text-white hover:bg-[#e85c29] transition-colors"
+                  >
+                    Voir les résultats
+                  </button>
+                </form>
+              </section>
 
               {/* Explorer Zack Hub */}
               <nav aria-label="Explorer Zack Hub" className="space-y-3 rounded-xl border border-[#FF6B35]/20 bg-white dark:bg-[#191919] p-3.5">
