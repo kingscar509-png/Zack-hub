@@ -11,6 +11,12 @@ import {
   EyeOff,
   Lock,
   LogOut,
+  LayoutDashboard,
+  Globe,
+  Megaphone,
+  UserRound,
+  Settings,
+  Layers,
   Pin,
   Plus,
   Save,
@@ -145,6 +151,7 @@ export function AdminPage({
   } | null>(null);
 
   const [rulesCopied, setRulesCopied] = useState(false);
+  const [adminSection, setAdminSection] = useState('overview');
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const migratedForUidRef = useRef<string | null>(null);
 
@@ -504,6 +511,29 @@ export function AdminPage({
               </div>
             </div>
 
+            <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-4 sm:p-5 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-semibold"><LayoutDashboard className="w-4 h-4 text-[#FF6B35]" />Centre de gestion</div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                {[
+                  { id: 'overview', label: 'Vue générale', icon: LayoutDashboard },
+                  { id: 'catalog', label: 'Catalogue', icon: Layers },
+                  { id: 'sections', label: 'Accueil public', icon: Globe },
+                  { id: 'sponsors', label: 'Visibilité payante', icon: Megaphone },
+                  { id: 'profile', label: 'Profil & contacts', icon: UserRound },
+                  { id: 'settings', label: 'Paramètres', icon: Settings },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return <button key={item.id} type="button" onClick={() => setAdminSection(item.id)} aria-pressed={adminSection === item.id} className={`flex flex-col items-start gap-2 rounded-xl border p-3 text-left text-xs font-semibold transition-colors ${adminSection === item.id ? 'border-[#FF6B35] bg-[#FF6B35]/10 text-[#FF6B35]' : 'border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 hover:border-[#FF6B35]/50'}`}><Icon className="w-4 h-4" /><span>{item.label}</span></button>;
+                })}
+              </div>
+              {adminSection === 'overview' && <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                <div className="rounded-xl bg-[#FAFAF8] dark:bg-[#121212] p-3"><p className="text-xs opacity-60">Sites référencés</p><p className="mt-1 text-xl font-bold">{sites.length}</p></div>
+                <div className="rounded-xl bg-[#FAFAF8] dark:bg-[#121212] p-3"><p className="text-xs opacity-60">Sites épinglés</p><p className="mt-1 text-xl font-bold">{sites.filter((site) => site.pinned).length}</p></div>
+                <div className="rounded-xl bg-[#FAFAF8] dark:bg-[#121212] p-3"><p className="text-xs opacity-60">Mes projets</p><p className="mt-1 text-xl font-bold">{sites.filter((site) => site.is_mine).length}</p></div>
+                <div className="rounded-xl bg-[#FAFAF8] dark:bg-[#121212] p-3"><p className="text-xs opacity-60">Compte admin</p><p className="mt-1 text-sm font-bold truncate">Sécurisé</p></div>
+              </div>}
+            </section>
+
             {migrationBanner && (
               <div
                 role="status"
@@ -556,14 +586,14 @@ export function AdminPage({
               </div>
             )}
 
-            <HubSectionsAdmin sites={sites} />
+            {adminSection === 'sections' && <div className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5"><HubSectionsAdmin sites={sites} /></div>}
 
-            <details className="rounded-xl border border-[#FF6B35]/20 bg-white dark:bg-[#191919] p-3.5">
+            {adminSection === 'sponsors' && <details open className="rounded-xl border border-[#FF6B35]/20 bg-white dark:bg-[#191919] p-3.5">
               <summary className="cursor-pointer list-none flex items-center justify-between gap-3 text-sm font-semibold text-[#FF6B35]">Gestion des sites sponsorisés <span className="text-xs opacity-60">Ouvrir</span></summary>
               <div className="pt-3"><SponsoredAdminPanel /></div>
-            </details>
+            </details>}
 
-            <details className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
+            {adminSection === 'settings' && <details open className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
               <summary className="cursor-pointer list-none text-sm font-semibold text-[#FF6B35]">Paramètres de visibilité</summary>
               <div className="pt-3">
             <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -609,12 +639,12 @@ export function AdminPage({
               </button>
             </section>
               </div>
-            </details>
+            </details>}
 
             {/* Structured 2-column Admin Workspace */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {(adminSection === 'profile' || adminSection === 'catalog') && <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               {/* Left: Profile & Socials */}
-              <section className="lg:col-span-5 rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-6 space-y-5">
+              {adminSection === 'profile' && <section className="lg:col-span-5 rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-6 space-y-5">
                 <h2 className="font-display text-lg font-semibold">
                   Profil &amp; Coordonnées
                 </h2>
@@ -794,8 +824,9 @@ export function AdminPage({
                 </div>
               </section>
 
-              {/* Catalog management is folded; the owner profile remains visible. */}
-              <details className="lg:col-span-7 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
+              </section>}
+              {/* Catalogue management */}
+              {adminSection === 'catalog' && <details open className="lg:col-span-7 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
                 <summary className="cursor-pointer list-none flex items-center justify-between gap-3 text-sm font-semibold text-[#FF6B35]">Gestion du catalogue ({sites.length}) <span className="text-xs opacity-60">Ouvrir</span></summary>
                 <div className="pt-3">
               <section className="lg:col-span-7 rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-6 space-y-5">
@@ -1097,8 +1128,8 @@ export function AdminPage({
                 )}
               </section>
                 </div>
-              </details>
-            </div>
+              </details>}
+            </div>}
           </div>
         )}
       </main>
