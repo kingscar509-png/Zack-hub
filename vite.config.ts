@@ -14,6 +14,7 @@ export default defineConfig(() => {
               {
                 name: 'vendor',
                 test: /node_modules[\\/]/,
+                entriesAware: true,
                 minSize: 30000,
                 maxSize: 220000,
               },
