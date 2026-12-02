@@ -4,7 +4,8 @@ export type SiteSubmissionStatus =
   | 'pending_review'
   | 'payment_due'
   | 'payment_submitted'
-  | 'published'
+  | 'payment_verified'
+  | 'published
   | 'needs_changes'
   | 'rejected';
 
