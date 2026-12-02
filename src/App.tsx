@@ -73,14 +73,13 @@ function AppContent() {
   const [sites, setSites] = useState<HubSite[]>([]);
   const [sponsoredSites, setSponsoredSites] = useState<SponsoredSite[]>([]);
   const [hubSections, setHubSections] = useState<HubSections | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
     const unsubProfile = subscribeHubProfile(
       (nextProfile) => {
         setProfile(nextProfile);
         setProfileLoading(false);
-        setLoading(false);
       },
       () => {
         setProfileLoading(false);
