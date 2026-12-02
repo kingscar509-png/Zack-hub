@@ -8,11 +8,16 @@ import {
   initializeAuth,
   signInWithPopup,
   signOut,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendEmailVerification,
+  reload,
   type Auth,
   type User,
 } from 'firebase/auth';
 import {
   collection,
+  addDoc,
   deleteDoc,
   doc,
   getDoc,
@@ -29,6 +34,7 @@ import {
   Timestamp,
   where,
   updateDoc,
+  writeBatch,
   type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
@@ -47,6 +53,7 @@ import {
   normalizeHubSections,
   EMPTY_SPONSOR_CONTACTS,
 } from '../types/hub';
+import type { SiteSubmission, SiteSubmissionContacts, SiteSubmissionStatus } from '../types/siteSubmission';
 
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
@@ -706,4 +713,190 @@ export async function renewSponsoredSite(site: SponsoredSite): Promise<void> {
     status: 'active',
     updated_at: serverTimestamp(),
   });
+}
+
+
+// --- Public site listing requests: account, submission, review and publication ---
+
+export async function createSiteApplicant(email: string, password: string): Promise<void> {
+  const credential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+  await sendEmailVerification(credential.user);
+}
+
+export async function signInSiteApplicant(email: string, password: string): Promise<void> {
+  await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+}
+
+export async function refreshApplicantVerification(): Promise<boolean> {
+  const current = auth.currentUser;
+  if (!current) return false;
+  await reload(current);
+  return current.emailVerified;
+}
+
+export async function sendApplicantVerificationAgain(): Promise<void> {
+  const current = auth.currentUser;
+  if (!current) throw new Error('Connectez-vous d’abord à votre compte.');
+  await sendEmailVerification(current);
+}
+
+function dateFromFirestore(value: unknown): Date {
+  if (value instanceof Timestamp) return value.toDate();
+  if (value instanceof Date) return value;
+  return new Date(0);
+}
+
+function mapSiteSubmission(id: string, data: Record<string, unknown>): SiteSubmission {
+  const rawContacts = data.contacts && typeof data.contacts === 'object'
+    ? data.contacts as Record<string, unknown> : {};
+  const contacts: SiteSubmissionContacts = {
+    phone: typeof rawContacts.phone === 'string' ? rawContacts.phone : '',
+    whatsapp: typeof rawContacts.whatsapp === 'string' ? rawContacts.whatsapp : '',
+    email: typeof rawContacts.email === 'string' ? rawContacts.email : '',
+    facebook: typeof rawContacts.facebook === 'string' ? rawContacts.facebook : '',
+    instagram: typeof rawContacts.instagram === 'string' ? rawContacts.instagram : '',
+    tiktok: typeof rawContacts.tiktok === 'string' ? rawContacts.tiktok : '',
+    other: typeof rawContacts.other === 'string' ? rawContacts.other : '',
+  };
+  const validStatus: SiteSubmissionStatus[] = ['pending_review','payment_due','payment_submitted','payment_verified','published','needs_changes','rejected'];
+  return {
+    id,
+    ownerUid: typeof data.ownerUid === 'string' ? data.ownerUid : '',
+    ownerEmail: typeof data.ownerEmail === 'string' ? data.ownerEmail : '',
+    ownerPhone: typeof data.ownerPhone === 'string' ? data.ownerPhone : '',
+    name: typeof data.name === 'string' ? data.name : '',
+    url: typeof data.url === 'string' ? data.url : '',
+    description_short: typeof data.description_short === 'string' ? data.description_short : '',
+    description_long: typeof data.description_long === 'string' ? data.description_long : '',
+    category: typeof data.category === 'string' ? data.category : 'Autre',
+    pricing: data.pricing === 'freemium' || data.pricing === 'payant' ? data.pricing : 'gratuit',
+    tags: Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === 'string').slice(0,15) : [],
+    contacts,
+    status: validStatus.includes(data.status as SiteSubmissionStatus) ? data.status as SiteSubmissionStatus : 'pending_review',
+    adminNote: typeof data.adminNote === 'string' ? data.adminNote : '',
+    paymentReference: typeof data.paymentReference === 'string' ? data.paymentReference : '',
+    publishedSiteId: typeof data.publishedSiteId === 'string' ? data.publishedSiteId : '',
+    createdAt: dateFromFirestore(data.createdAt),
+    updatedAt: dateFromFirestore(data.updatedAt),
+  };
+}
+
+export async function submitSiteListing(input: {
+  ownerPhone: string;
+  name: string;
+  url: string;
+  description_short: string;
+  description_long: string;
+  category: string;
+  pricing: SitePricing;
+  tags: string[];
+  contacts: SiteSubmissionContacts;
+}): Promise<string> {
+  const current = auth.currentUser;
+  if (!current || !current.email) throw new Error('Connectez-vous pour envoyer votre demande.');
+  await reload(current);
+  if (!current.emailVerified) throw new Error('Veuillez d’abord confirmer votre adresse e-mail.');
+  const parsedUrl = new URL(input.url.trim());
+  if (parsedUrl.protocol !== 'https:') throw new Error('Le lien du site doit commencer par https://');
+  const ref = await addDoc(collection(db, 'site_submissions'), {
+    ownerUid: current.uid,
+    ownerEmail: current.email.toLowerCase(),
+    ownerPhone: input.ownerPhone.trim().slice(0,40),
+    name: input.name.trim().slice(0,120),
+    url: parsedUrl.toString().slice(0,1000),
+    description_short: input.description_short.trim().slice(0,300),
+    description_long: input.description_long.trim().slice(0,3000),
+    category: input.category.slice(0,60),
+    pricing: input.pricing,
+    tags: input.tags.slice(0,15).map((tag) => tag.slice(0,50)),
+    contacts: {
+      phone: input.contacts.phone.slice(0,60),
+      whatsapp: input.contacts.whatsapp.slice(0,60),
+      email: input.contacts.email.slice(0,200),
+      facebook: input.contacts.facebook.slice(0,300),
+      instagram: input.contacts.instagram.slice(0,300),
+      tiktok: input.contacts.tiktok.slice(0,300),
+      other: input.contacts.other.slice(0,300),
+    },
+    status: 'pending_review',
+    adminNote: '',
+    paymentReference: '',
+    publishedSiteId: '',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+export function subscribeMySiteSubmissions(uid: string, onData: (items: SiteSubmission[]) => void, onError?: (error: unknown) => void): Unsubscribe {
+  const requestsQuery = query(collection(db, 'site_submissions'), where('ownerUid', '==', uid), orderBy('createdAt', 'desc'));
+  return onSnapshot(requestsQuery, (snapshot) => onData(snapshot.docs.map((item) => mapSiteSubmission(item.id, item.data()))), (error) => {
+    if (onError) onError(error);
+    else handleFirestoreError(error, OperationType.LIST, 'site_submissions');
+  });
+}
+
+export function subscribeSiteSubmissionsForAdmin(onData: (items: SiteSubmission[]) => void, onError?: (error: unknown) => void): Unsubscribe {
+  if (!isAuthorizedAdminUser(auth.currentUser)) throw new Error('Accès administrateur requis.');
+  const requestsQuery = query(collection(db, 'site_submissions'), orderBy('createdAt', 'desc'));
+  return onSnapshot(requestsQuery, (snapshot) => onData(snapshot.docs.map((item) => mapSiteSubmission(item.id, item.data()))), (error) => {
+    if (onError) onError(error);
+    else handleFirestoreError(error, OperationType.LIST, 'site_submissions');
+  });
+}
+
+export async function updateSiteSubmissionAdmin(id: string, status: SiteSubmissionStatus, adminNote: string, paymentReference?: string): Promise<void> {
+  if (!isAuthorizedAdminUser(auth.currentUser)) throw new Error('Accès administrateur requis.');
+  await updateDoc(doc(db, 'site_submissions', id), {
+    status,
+    adminNote: adminNote.slice(0,2000),
+    ...(paymentReference !== undefined ? { paymentReference: paymentReference.slice(0,300) } : {}),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function submitSitePaymentReference(id: string, reference: string): Promise<void> {
+  const current = auth.currentUser;
+  if (!current || !current.emailVerified || reference.trim().length < 2) throw new Error('Connectez-vous avec un e-mail vérifié et saisissez une référence valide.');
+  const requestRef = doc(db, 'site_submissions', id);
+  const snap = await getDoc(requestRef);
+  if (!snap.exists() || snap.data().ownerUid !== current.uid || snap.data().status !== 'payment_due') throw new Error('Cette demande n’est pas en attente de paiement.');
+  await updateDoc(requestRef, { status: 'payment_submitted', paymentReference: reference.trim().slice(0,300), updatedAt: serverTimestamp() });
+}
+
+export async function publishPaidSiteSubmission(request: SiteSubmission): Promise<string> {
+  if (!isAuthorizedAdminUser(auth.currentUser)) throw new Error('Accès administrateur requis.');
+  if (request.status !== 'payment_verified') throw new Error('Vérifiez le paiement avant la publication.');
+  const siteId = `site_request_${request.id}`;
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'sites', siteId), {
+    name: request.name,
+    url: request.url,
+    description_short: request.description_short,
+    description_long: request.description_long,
+    category: normalizeCategory(request.category),
+    pricing: normalizePricing(request.pricing),
+    tags: normalizeTags(request.tags),
+    pinned: false,
+    is_mine: false,
+    order: Date.now() % 1000,
+    owner_contacts: {
+      whatsapp: request.contacts.whatsapp,
+      email: request.contacts.email || request.ownerEmail,
+      website: request.url,
+      facebook: request.contacts.facebook,
+      instagram: request.contacts.instagram,
+      tiktok: request.contacts.tiktok,
+      telegram: '',
+      other: request.contacts.other,
+    },
+    createdAt: serverTimestamp(),
+  });
+  batch.update(doc(db, 'site_submissions', request.id), {
+    status: 'published',
+    publishedSiteId: siteId,
+    updatedAt: serverTimestamp(),
+  });
+  await batch.commit();
+  return siteId;
 }
