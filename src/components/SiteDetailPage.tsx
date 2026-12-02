@@ -144,10 +144,9 @@ export function SiteDetailPage({
 
               {pricingInfo && (
                 <span
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold whitespace-nowrap shrink-0 ${pricingInfo.badgeClass}`}
+                  className={`inline-flex items-center rounded-xl border px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${pricingInfo.badgeClass}`}
                 >
-                  <span aria-hidden="true">{pricingInfo.dot}</span>
-                  <span>{pricingInfo.label}</span>
+                  {pricingInfo.label}
                 </span>
               )}
             </div>
