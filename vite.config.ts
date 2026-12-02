@@ -6,23 +6,6 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    build: {
-      rolldownOptions: {
-        output: {
-          codeSplitting: {
-            groups: [
-              {
-                name: 'vendor',
-                test: /node_modules[\\/]/,
-                entriesAware: true,
-                minSize: 30000,
-                maxSize: 220000,
-              },
-            ],
-          },
-        },
-      },
-    },
     plugins: [
       react(),
       tailwindcss(),
