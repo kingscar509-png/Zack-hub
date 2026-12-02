@@ -48,6 +48,7 @@ interface PublicHubProps {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onNavigateAdmin: () => void;
+  onNavigateSubmission: () => void;
   onNavigateSite: (siteId: string) => void;
 }
 
@@ -107,6 +108,7 @@ export function PublicHub({
   theme,
   onToggleTheme,
   onNavigateAdmin,
+  onNavigateSubmission,
   onNavigateSite,
 }: PublicHubProps) {
   const [now, setNow] = useState(Date.now());
@@ -489,15 +491,15 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                 <div className="pt-3">
                   <section aria-labelledby="sponsor-offer-title" className="rounded-2xl border border-[#FF6B35]/25 bg-white dark:bg-[#191919] p-5 sm:p-6 space-y-4">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div><h2 id="sponsor-offer-title" className="font-display text-xl sm:text-2xl font-semibold tracking-tight">Faites connaître votre projet</h2><p className="mt-1 text-sm text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65">Présentez votre site ou votre projet aux visiteurs de Zack Hub.</p></div>
+                      <div><h2 id="sponsor-offer-title" className="font-display text-xl sm:text-2xl font-semibold tracking-tight">Faites connaître votre projet</h2><p className="mt-1 text-sm text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65">Référencez votre site de façon permanente, puis choisissez séparément une option de visibilité si vous le souhaitez.</p></div>
                       <span className="text-xs font-semibold text-[#FF6B35]">30 jours par forfait</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       {(Object.keys(SPONSOR_PLANS) as (keyof typeof SPONSOR_PLANS)[]).map((key) => <div key={key} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-4"><h3 className="text-sm font-semibold">{SPONSOR_PLANS[key].label}</h3><p className="mt-1 text-lg font-bold text-[#FF6B35]">{SPONSOR_PLANS[key].price} HTG <span className="text-[10px] font-normal text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">/ 30 jours</span></p><ul className="mt-2 space-y-1 text-[11px] text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65">{SPONSOR_PLANS[key].benefits.map((benefit) => <li key={benefit}>• {benefit}</li>)}</ul></div>)}
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 pt-4">
-                      <p className="text-xs leading-relaxed text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 max-w-xl">Contactez Zack pour proposer votre site. Paiement, vérification et publication sont effectués manuellement. La visibilité ne garantit ni classement dans Google, ni visites, clics ou ventes.</p>
-                      <a href={whatsappNumber ? whatsappHref : mailtoHref} target={whatsappNumber ? "_blank" : undefined} rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-[#FF6B35] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#e85c29]"><MessageCircle className="w-4 h-4" /> Proposer mon projet</a>
+                      <p className="text-xs leading-relaxed text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 max-w-xl">L’inscription est permanente après acceptation et paiement unique. Zack évalue votre site et vous contacte pour le tarif et les modalités de paiement. Les forfaits ci-dessus concernent uniquement la visibilité supplémentaire et ne sont pas obligatoires pour rester référencé.</p>
+                      <button type="button" onClick={onNavigateSubmission} className="inline-flex items-center gap-2 rounded-xl bg-[#FF6B35] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#e85c29]"><Send className="w-4 h-4" /> Faire référencer mon site</button>
                     </div>
                   </section>
                 </div>
