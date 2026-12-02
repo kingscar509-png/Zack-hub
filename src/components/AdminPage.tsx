@@ -822,8 +822,6 @@ export function AdminPage({
                     </div>
                   ))}
                 </div>
-              </section>
-
               </section>}
               {/* Catalogue management */}
               {adminSection === 'catalog' && <details open className="lg:col-span-7 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
