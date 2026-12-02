@@ -413,38 +413,6 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                 </button>
               </div>
 
-              {/* Recherche rapide déplacée dans le menu hamburger */}
-              <section aria-labelledby="quick-search-title" className="space-y-3 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
-                <h2 id="quick-search-title" className="font-display text-sm font-semibold">Recherche rapide</h2>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setMenuOpen(false);
-                    window.setTimeout(() => document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' }), 0);
-                  }}
-                  className="space-y-2"
-                >
-                  <label className="relative block">
-                    <Search className="w-4 h-4 text-[#1F1F1F]/40 dark:text-[#E5E5E5]/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-                    <input
-                      type="search"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Rechercher un site..."
-                      aria-label="Recherche rapide Zack Hub"
-                      autoComplete="off"
-                      className="w-full min-w-0 pl-9 pr-3 py-2.5 rounded-xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/15"
-                    />
-                  </label>
-                  <button
-                    type="submit"
-                    className="w-full rounded-lg bg-[#FF6B35] px-3 py-2.5 text-sm font-semibold text-white hover:bg-[#e85c29] transition-colors"
-                  >
-                    Voir les résultats
-                  </button>
-                </form>
-              </section>
-
               {/* Explorer Zack Hub */}
               <nav aria-label="Explorer Zack Hub" className="space-y-3 rounded-xl border border-[#FF6B35]/20 bg-white dark:bg-[#191919] p-3.5">
                 <h2 className="font-display text-sm font-semibold">Explorer Zack Hub</h2>
@@ -657,17 +625,37 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
           <p className="text-base sm:text-xl font-medium text-[#1F1F1F]/75 dark:text-[#E5E5E5]/75">
             Le petit moteur de recherche pour les sites haïtiens.
           </p>
-          <div className="relative w-full">
-            <Search className="w-5 h-5 text-[#1F1F1F]/45 dark:text-[#E5E5E5]/45 absolute left-5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Que recherchez-vous sur le web haïtien ?"
-              aria-label="Rechercher un site haïtien"
-              autoComplete="off"
-              className="w-full pl-14 pr-5 py-5 sm:py-6 rounded-full border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-base sm:text-lg shadow-md focus:outline-none focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/20"
-            />
+          <div className="flex w-full items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search className="w-5 h-5 text-[#1F1F1F]/45 dark:text-[#E5E5E5]/45 absolute left-5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Que recherchez-vous sur le web haïtien ?"
+                aria-label="Rechercher un site haïtien"
+                autoComplete="off"
+                className="w-full min-w-0 pl-14 pr-5 py-5 sm:py-6 rounded-full border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm sm:text-lg shadow-md focus:outline-none focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/20"
+              />
+            </div>
+            <details className="relative shrink-0 text-left">
+              <summary
+                aria-label="Filtrer par tarif"
+                className="flex h-[54px] sm:h-[68px] cursor-pointer list-none items-center justify-center gap-2 rounded-full border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] px-3 sm:px-4 text-xs sm:text-sm font-semibold shadow-md hover:border-[#FF6B35] hover:text-[#FF6B35] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35] [&::-webkit-details-marker]:hidden"
+              >
+                <span aria-hidden="true">☷</span>
+                <span>{selectedPricing === 'all' ? 'Prix' : PRICING_META[selectedPricing].label}</span>
+                <span aria-hidden="true" className="text-[10px]">▾</span>
+              </summary>
+              <div className="absolute right-0 top-full z-40 mt-2 min-w-[175px] rounded-xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-white dark:bg-[#191919] p-1.5 shadow-xl">
+                <button type="button" onClick={(e) => { setSelectedPricing('all'); e.currentTarget.closest('details')?.removeAttribute('open'); }} className={`flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${selectedPricing === 'all' ? 'bg-[#FF6B35]/10 text-[#FF6B35] font-semibold' : 'hover:bg-[#FF6B35]/8'}`}>Tous les prix</button>
+                {(['gratuit', 'freemium', 'payant'] as const).map((tier) => {
+                  const meta = PRICING_META[tier];
+                  const active = selectedPricing === tier;
+                  return <button key={tier} type="button" onClick={(e) => { setSelectedPricing(tier); e.currentTarget.closest('details')?.removeAttribute('open'); }} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${active ? 'bg-[#FF6B35]/10 text-[#FF6B35] font-semibold' : 'hover:bg-[#FF6B35]/8'}`}><span aria-hidden="true">{meta.dot}</span><span>{meta.label}</span>{active && <span className="ml-auto" aria-hidden="true">✓</span>}</button>;
+                })}
+              </div>
+            </details>
           </div>
           <p className="text-xs sm:text-sm text-[#1F1F1F]/50 dark:text-[#E5E5E5]/50">
             Explorez les sites, services et projets haïtiens.
@@ -690,14 +678,6 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
             <option value="all">Toutes les catégories</option>
             {FIXED_CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
           </select>
-          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-[#FAFAF8] dark:bg-[#121212] border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
-            <button type="button" onClick={() => setSelectedPricing('all')} className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${selectedPricing === 'all' ? 'bg-[#FF6B35] text-white' : 'text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 hover:text-[#FF6B35]'}`}>Tous les prix</button>
-            {(['gratuit', 'freemium', 'payant'] as const).map((tier) => {
-              const meta = PRICING_META[tier];
-              const active = selectedPricing === tier;
-              return <button key={tier} type="button" onClick={() => setSelectedPricing(tier)} className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${active ? 'bg-[#FF6B35] text-white' : 'text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 hover:text-[#FF6B35]'}`}><span aria-hidden="true">{meta.dot}</span><span>{meta.label}</span></button>;
-            })}
-          </div>
           <div className="flex items-center gap-3 text-xs text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60 tabular-nums">
             <span>{filteredSites.length} {filteredSites.length > 1 ? 'sites trouvés' : 'site trouvé'}</span>
             {(searchQuery || selectedCategory !== 'all' || selectedPricing !== 'all') && <button type="button" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); }} className="text-[#FF6B35] font-medium hover:underline">Réinitialiser</button>}
