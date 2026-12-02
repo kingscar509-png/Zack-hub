@@ -1,0 +1,183 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { ArrowLeft, CheckCircle2, ExternalLink, LockKeyhole, MailCheck, Send } from 'lucide-react';
+import { auth, createSiteApplicant, refreshApplicantVerification, sendApplicantVerificationAgain, signInSiteApplicant, signOutAdmin, submitSiteListing, subscribeMySiteSubmissions, submitSitePaymentReference } from '../lib/firebase';
+import { FIXED_CATEGORIES } from '../types/hub';
+import type { SiteSubmission } from '../types/siteSubmission';
+
+interface SiteSubmissionPageProps {
+  onNavigateHome: () => void;
+}
+
+const fieldClass = 'w-full rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] px-3.5 py-2.5 text-sm outline-none focus:border-[#FF6B35]';
+const initialContacts = { phone: '', whatsapp: '', email: '', facebook: '', instagram: '', tiktok: '', other: '' };
+
+function statusLabel(status: SiteSubmission['status']): string {
+  const labels: Record<SiteSubmission['status'], string> = {
+    pending_review: 'En attente d’évaluation',
+    payment_due: 'Site accepté — paiement demandé',
+    payment_submitted: 'Paiement signalé — vérification en cours',
+    payment_verified: 'Paiement vérifié',
+    published: 'Publié sur Zack Hub',
+    needs_changes: 'Modifications demandées',
+    rejected: 'Demande refusée',
+  };
+  return labels[status];
+}
+
+export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) {
+  const [user, setUser] = useState<User | null>(auth.currentUser);
+  const [mode, setMode] = useState<'signup' | 'login'>('signup');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [accountPhone, setAccountPhone] = useState('');
+  const [ownerPhone, setOwnerPhone] = useState('');
+  const [name, setName] = useState('');
+  const [url, setUrl] = useState('');
+  const [category, setCategory] = useState(FIXED_CATEGORIES[0] || 'Autre');
+  const [shortDescription, setShortDescription] = useState('');
+  const [longDescription, setLongDescription] = useState('');
+  const [pricing, setPricing] = useState<'gratuit' | 'freemium' | 'payant'>('gratuit');
+  const [tags, setTags] = useState('');
+  const [contacts, setContacts] = useState(initialContacts);
+  const [items, setItems] = useState<SiteSubmission[]>([]);
+  const [paymentRefs, setPaymentRefs] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => onAuthStateChanged(auth, setUser), []);
+  useEffect(() => {
+    if (!user?.emailVerified) {
+      setItems([]);
+      return;
+    }
+    return subscribeMySiteSubmissions(user.uid, setItems, (err) => setError(err instanceof Error ? err.message : 'Impossible de charger vos demandes.'));
+  }, [user?.uid, user?.emailVerified]);
+
+  const handleAccount = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true); setError(''); setMessage('');
+    try {
+      if (mode === 'signup') {
+        if (password.length < 8) throw new Error('Le mot de passe doit contenir au moins 8 caractères.');
+        if (accountPhone.trim().length < 5) throw new Error('Saisissez un numéro de téléphone valide.');
+        await createSiteApplicant(email, password);
+        setOwnerPhone(accountPhone.trim());
+        setMessage('Compte créé ! Un e-mail de vérification vient de vous être envoyé. Confirmez votre adresse, puis revenez ici et appuyez sur « J’ai vérifié mon e-mail ».');
+      } else {
+        await signInSiteApplicant(email, password);
+        setUser(auth.currentUser);
+        setMessage('Connexion réussie. Vérifiez l’état de votre adresse e-mail pour continuer.');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible de créer ou ouvrir le compte.');
+    } finally { setBusy(false); }
+  };
+
+  const verifyEmail = async () => {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const verified = await refreshApplicantVerification();
+      setUser(auth.currentUser);
+      if (verified) setMessage('Adresse e-mail vérifiée. Vous pouvez maintenant envoyer votre demande.');
+      else setMessage('La vérification n’est pas encore confirmée. Ouvrez le lien reçu par e-mail, puis réessayez.');
+    } catch (err) { setError(err instanceof Error ? err.message : 'Vérification impossible.'); }
+    finally { setBusy(false); }
+  };
+
+  const handleSubmitRequest = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true); setError(''); setMessage('');
+    try {
+      if (!ownerPhone.trim()) throw new Error('Ajoutez votre numéro de téléphone pour que Zack puisse vous contacter.');
+      if (!name.trim() || !url.trim() || !shortDescription.trim()) throw new Error('Complétez le nom, le lien et la description courte.');
+      const requestId = await submitSiteListing({
+        ownerPhone, name, url, description_short: shortDescription, description_long: longDescription,
+        category, pricing, tags: tags.split(',').map((tag) => tag.trim()).filter(Boolean).slice(0,15),
+        contacts: { ...contacts, phone: ownerPhone },
+      });
+      setMessage('Demande envoyée ! Elle est en attente d’évaluation. Zack vous contactera après examen du site. Référence : ' + requestId);
+      setName(''); setUrl(''); setShortDescription(''); setLongDescription(''); setTags(''); setContacts(initialContacts);
+    } catch (err) { setError(err instanceof Error ? err.message : 'Impossible d’envoyer la demande.'); }
+    finally { setBusy(false); }
+  };
+
+  const handlePaymentReference = async (item: SiteSubmission) => {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await submitSitePaymentReference(item.id, paymentRefs[item.id] || '');
+      setMessage('Votre référence de paiement a été transmise. Zack vérifiera le paiement avant la publication.');
+      setPaymentRefs((prev) => ({ ...prev, [item.id]: '' }));
+    } catch (err) { setError(err instanceof Error ? err.message : 'Impossible de transmettre la référence.'); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <main className="min-h-screen bg-[#FAFAF8] dark:bg-[#121212] text-[#1F1F1F] dark:text-[#E5E5E5]">
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
+        <button type="button" onClick={onNavigateHome} className="inline-flex items-center gap-2 text-sm font-medium hover:text-[#FF6B35]"><ArrowLeft className="h-4 w-4"/> Retour à Zack Hub</button>
+        <span className="text-sm font-bold">Zack Hub <span className="text-[#FF6B35]">/ Référencement</span></span>
+      </header>
+      <div className="mx-auto grid max-w-5xl gap-5 px-4 pb-12 lg:grid-cols-[0.8fr_1.2fr]">
+        <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 h-fit space-y-4">
+          <div className="flex items-center gap-2 text-[#FF6B35]"><LockKeyhole className="h-5 w-5"/><h1 className="text-xl font-semibold">Fais connaître ton projet</h1></div>
+          <p className="text-sm leading-6 opacity-75">Soumets ton site pour qu’il soit évalué et ajouté au catalogue Zack Hub.</p>
+          <div className="rounded-xl bg-[#FF6B35]/[0.07] p-4 text-sm leading-6">
+            <p className="font-semibold">Référencement permanent</p>
+            <p className="mt-1 opacity-75">Après acceptation et paiement, ton site reste référencé sans abonnement de renouvellement. Les options de visibilité supplémentaire sont séparées.</p>
+          </div>
+          <ol className="space-y-3 text-sm">
+            {['Créer un compte et vérifier votre e-mail','Envoyer les informations du site','Attendre l’évaluation et le contact de Zack','Effectuer le paiement après acceptation','Publication après vérification du paiement'].map((step, i) => <li key={step} className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FF6B35]/10 text-xs font-bold text-[#FF6B35]">{i+1}</span><span className="opacity-80">{step}</span></li>)}
+          </ol>
+          <p className="text-xs opacity-60">Le tarif d’inscription vous sera communiqué après l’évaluation. Aucun paiement n’est demandé dans ce formulaire.</p>
+        </section>
+
+        <div className="space-y-5">
+          {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-600">{error}</div>}
+          {message && <div role="status" className="rounded-xl border border-[#FF6B35]/25 bg-[#FF6B35]/5 p-3 text-sm">{message}</div>}
+
+          {!user && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 space-y-4">
+            <div className="flex gap-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121212] p-1">
+              <button type="button" onClick={() => setMode('signup')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium ${mode === 'signup' ? 'bg-white dark:bg-[#191919] shadow-sm text-[#FF6B35]' : 'opacity-65'}`}>Créer un compte</button>
+              <button type="button" onClick={() => setMode('login')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium ${mode === 'login' ? 'bg-white dark:bg-[#191919] shadow-sm text-[#FF6B35]' : 'opacity-65'}`}>J’ai déjà un compte</button>
+            </div>
+            <form onSubmit={handleAccount} className="space-y-3">
+              <label className="block space-y-1"><span className="text-xs font-medium">Adresse e-mail</span><input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldClass} placeholder="vous@exemple.com"/></label>
+              <label className="block space-y-1"><span className="text-xs font-medium">Mot de passe</span><input required type="password" minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} className={fieldClass} placeholder="8 caractères minimum"/></label>
+              {mode === 'signup' && <label className="block space-y-1"><span className="text-xs font-medium">Numéro de téléphone</span><input required type="tel" value={accountPhone} onChange={(e) => setAccountPhone(e.target.value)} className={fieldClass} placeholder="+509 ..."/></label>}
+              <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF6B35] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Veuillez patienter…' : mode === 'signup' ? 'Créer mon compte' : 'Me connecter'}<ArrowLeft className="h-4 w-4 rotate-180"/></button>
+            </form>
+          </section>}
+
+          {user && !user.emailVerified && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3">
+            <div className="flex items-center gap-2 font-semibold"><MailCheck className="h-5 w-5 text-[#FF6B35]"/> Vérifiez votre e-mail</div>
+            <p className="text-sm opacity-75">Un lien de confirmation a été envoyé à {user.email}. Ouvrez-le, puis actualisez la vérification ici.</p>
+            <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={verifyEmail} className="rounded-xl bg-[#FF6B35] px-4 py-2.5 text-sm font-semibold text-white">J’ai vérifié mon e-mail</button><button type="button" disabled={busy} onClick={() => sendApplicantVerificationAgain().then(() => setMessage('E-mail de vérification renvoyé.')).catch((err) => setError(err.message))} className="rounded-xl border px-4 py-2.5 text-sm">Renvoyer le lien</button></div>
+          </section>}
+
+          {user?.emailVerified && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Informations du site</h2><button type="button" onClick={() => signOutAdmin().then(() => setUser(null))} className="text-xs underline opacity-65">Déconnexion</button></div>
+            <p className="text-xs opacity-65">Connecté : {user.email} · e-mail vérifié</p>
+            <form onSubmit={handleSubmitRequest} className="space-y-3">
+              <label className="block space-y-1"><span className="text-xs font-medium">Nom du site ou projet *</span><input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} placeholder="Nom de votre projet"/></label>
+              <label className="block space-y-1"><span className="text-xs font-medium">Lien du site (HTTPS) *</span><input required type="url" pattern="https://.*" value={url} onChange={(e) => setUrl(e.target.value)} className={fieldClass} placeholder="https://monsite.com"/></label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block space-y-1"><span className="text-xs font-medium">Catégorie *</span><select value={category} onChange={(e) => setCategory(e.target.value)} className={fieldClass}>{FIXED_CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
+                <label className="block space-y-1"><span className="text-xs font-medium">Modèle de prix du site</span><select value={pricing} onChange={(e) => setPricing(e.target.value as typeof pricing)} className={fieldClass}><option value="gratuit">Gratuit</option><option value="freemium">Freemium</option><option value="payant">Payant</option></select></label>
+              </div>
+              <label className="block space-y-1"><span className="text-xs font-medium">Description courte *</span><textarea required maxLength={300} rows={2} value={shortDescription} onChange={(e) => setShortDescription(e.target.value)} className={fieldClass} placeholder="Présentez votre site en quelques phrases"/></label>
+              <label className="block space-y-1"><span className="text-xs font-medium">Description complète</span><textarea maxLength={3000} rows={4} value={longDescription} onChange={(e) => setLongDescription(e.target.value)} className={fieldClass} placeholder="Fonctionnalités, public cible, services…"/></label>
+              <label className="block space-y-1"><span className="text-xs font-medium">Tags (séparés par des virgules)</span><input value={tags} onChange={(e) => setTags(e.target.value)} className={fieldClass} placeholder="outil, éducation, commerce"/></label>
+              <label className="block space-y-1"><span className="text-xs font-medium">Téléphone pour vous contacter *</span><input required type="tel" value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} className={fieldClass} placeholder="+509 ..."/></label>
+              <details className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-3"><summary className="cursor-pointer text-sm font-medium">Contacts à afficher sur la fiche (facultatif)</summary><div className="mt-3 grid gap-3 sm:grid-cols-2">{(['whatsapp','email','facebook','instagram','tiktok','other'] as const).map((key) => <label key={key} className="block space-y-1"><span className="text-xs capitalize">{key === 'other' ? 'Autre contact' : key}</span><input value={contacts[key]} onChange={(e) => setContacts((prev) => ({...prev,[key]:e.target.value}))} className={fieldClass} placeholder={key === 'email' ? 'contact@exemple.com' : 'https://…'}/></label>)}</div></details>
+              <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF6B35] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"><Send className="h-4 w-4"/>{busy ? 'Envoi…' : 'Envoyer ma demande'}</button>
+            </form>
+          </section>}
+
+          {user?.emailVerified && items.length > 0 && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3"><h2 className="font-semibold">Mes demandes</h2>{items.map((item) => <div key={item.id} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-3 space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">{item.name}</p><span className="rounded-full bg-[#FF6B35]/10 px-2.5 py-1 text-xs text-[#FF6B35]">{statusLabel(item.status)}</span></div>{item.adminNote && <p className="text-sm opacity-75">Message de Zack : {item.adminNote}</p>}{item.status === 'payment_due' && <div className="space-y-2"><p className="text-xs opacity-70">Après contact avec Zack et paiement, saisissez votre référence ou le numéro de transaction.</p><input value={paymentRefs[item.id] || ''} onChange={(e) => setPaymentRefs((prev) => ({...prev,[item.id]:e.target.value}))} className={fieldClass} placeholder="Référence du paiement"/><button type="button" disabled={busy} onClick={() => handlePaymentReference(item)} className="rounded-xl bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white">Transmettre la référence</button></div>}{item.status === 'published' && <a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#FF6B35]">Voir mon site <ExternalLink className="h-3 w-3"/></a>}</div>)}</section>}
+        </div>
+      </div>
+    </main>
+  );
+}
