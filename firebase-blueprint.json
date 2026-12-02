@@ -111,7 +111,7 @@
         },
         "category": {
           "type": "string",
-          "description": "One of the 18 fixed categories",
+          "description": "One of the 22 fixed categories currently defined in the hub.",
           "minLength": 1,
           "maxLength": 60
         },
@@ -237,6 +237,85 @@
         "essential_categories",
         "updatedAt"
       ]
+    },
+    "SponsoredSite": {
+      "title": "SponsoredSite",
+      "description": "Manually managed, time-limited paid visibility listing.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "url": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 1000
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "image_url": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "plan": {
+          "type": "string",
+          "enum": [
+            "essentiel",
+            "visibilite_plus",
+            "premium"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "expired"
+          ]
+        },
+        "contacts": {
+          "type": "object",
+          "description": "Optional public owner contact channels, each string up to 500 characters."
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "url",
+        "description",
+        "image_url",
+        "category",
+        "plan",
+        "status",
+        "contacts",
+        "starts_at",
+        "expires_at",
+        "created_at",
+        "updated_at"
+      ]
     }
   },
   "firestore": {
@@ -257,6 +336,12 @@
         "$ref": "#/entities/HubSections"
       },
       "description": "Homepage section configuration. Publicly readable by document get, writable only by verified admin."
+    },
+    "/sponsored_sites/{sponsorId}": {
+      "schema": {
+        "$ref": "#/entities/SponsoredSite"
+      },
+      "description": "Manual sponsor listings. Public read is limited to active listings; admin-only writes; expired records remain in admin history."
     }
   }
 }
