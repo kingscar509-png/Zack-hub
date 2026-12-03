@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, ExternalLink, MessageCircle, RefreshCw, ShieldCheck, X } from 'lucide-react';
 import { publishPaidSiteSubmission, subscribeSiteSubmissionsForAdmin, updateSiteSubmissionAdmin } from '../lib/firebase';
+import { sanitizeHref } from '../types/hub';
 import type { SiteSubmission, SiteSubmissionStatus } from '../types/siteSubmission';
 
 const statusLabels: Record<SiteSubmissionStatus, string> = {
@@ -55,7 +56,7 @@ export function SiteSubmissionAdminPanel() {
         <div className="flex flex-wrap items-start justify-between gap-2"><div><h3 className="font-semibold">{item.name}</h3><p className="mt-1 text-xs opacity-60">{item.category} · {item.pricing} · {item.createdAt.getTime() ? item.createdAt.toLocaleString() : 'Date en cours'}</p></div><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusStyle(item.status)}`}>{statusLabels[item.status]}</span></div>
         <p className="text-sm leading-5 opacity-80">{item.description_short}</p>
         {item.description_long && <details><summary className="cursor-pointer text-xs font-medium text-[#FF6B35]">Description complète</summary><p className="mt-2 text-sm opacity-75">{item.description_long}</p></details>}
-        <div className="flex flex-wrap gap-2 text-xs"><a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 hover:border-[#FF6B35]"><ExternalLink className="h-3.5 w-3.5"/> Ouvrir le site</a><a href={`mailto:${item.ownerEmail}`} className="rounded-lg border px-2.5 py-1.5 hover:border-[#FF6B35]">{item.ownerEmail}</a><a href={`https://wa.me/${item.ownerPhone.replace(/\D/g,'')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 hover:border-[#FF6B35]"><MessageCircle className="h-3.5 w-3.5"/> {item.ownerPhone}</a></div>
+        <div className="flex flex-wrap gap-2 text-xs"><a href={sanitizeHref(item.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 hover:border-[#FF6B35]"><ExternalLink className="h-3.5 w-3.5"/> Ouvrir le site</a><a href={sanitizeHref(`mailto:${item.ownerEmail}`)} className="rounded-lg border px-2.5 py-1.5 hover:border-[#FF6B35]">{item.ownerEmail}</a><a href={`https://wa.me/${item.ownerPhone.replace(/\D/g,'')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 hover:border-[#FF6B35]"><MessageCircle className="h-3.5 w-3.5"/> {item.ownerPhone}</a></div>
         {item.paymentReference && <p className="rounded-lg bg-[#FAFAF8] dark:bg-[#121212] p-2.5 text-xs"><span className="font-semibold">Référence de paiement :</span> {item.paymentReference}</p>}
         <label className="block space-y-1"><span className="text-xs font-medium">Note ou message envoyé au client</span><textarea rows={2} value={notes[item.id] ?? item.adminNote} onChange={(e) => setNotes((prev) => ({...prev,[item.id]:e.target.value}))} className="w-full rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] px-3 py-2 text-sm outline-none focus:border-[#FF6B35]" placeholder="Ex. Site accepté. Merci de régler les frais de référencement…"/></label>
         <div className="flex flex-wrap gap-2">
