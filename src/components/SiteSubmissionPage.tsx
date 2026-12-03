@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { ArrowLeft, CheckCircle2, ExternalLink, LockKeyhole, MailCheck, Send } from 'lucide-react';
-import { auth, createSiteApplicant, refreshApplicantVerification, sendApplicantVerificationAgain, signInSiteApplicant, signOutAdmin, submitSiteListing, subscribeMySiteSubmissions, submitSitePaymentReference } from '../lib/firebase';
+import { ArrowLeft, ExternalLink, LockKeyhole, MailCheck, Send, Pencil, Trash2, X } from 'lucide-react';
+import { auth, createSiteApplicant, refreshApplicantVerification, sendApplicantVerificationAgain, signInSiteApplicant, signOutAdmin, submitSiteListing, subscribeMySiteSubmissions, submitSitePaymentReference, updateMySiteSubmission, deleteMySiteSubmission } from '../lib/firebase';
 import { FIXED_CATEGORIES } from '../types/hub';
 import type { SiteSubmission } from '../types/siteSubmission';
 
@@ -42,6 +42,7 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
   const [contacts, setContacts] = useState(initialContacts);
   const [items, setItems] = useState<SiteSubmission[]>([]);
   const [paymentRefs, setPaymentRefs] = useState<Record<string, string>>({});
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -92,14 +93,48 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
     try {
       if (!ownerPhone.trim()) throw new Error('Ajoutez votre numéro de téléphone pour que Zack puisse vous contacter.');
       if (!name.trim() || !url.trim() || !shortDescription.trim()) throw new Error('Complétez le nom, le lien et la description courte.');
-      const requestId = await submitSiteListing({
+      const payload = {
         ownerPhone, name, url, description_short: shortDescription, description_long: longDescription,
         category, pricing, tags: tags.split(',').map((tag) => tag.trim()).filter(Boolean).slice(0,15),
         contacts: { ...contacts, phone: ownerPhone },
-      });
-      setMessage('Demande envoyée ! Elle est en attente d’évaluation. Zack vous contactera après examen du site. Référence : ' + requestId);
+      };
+      if (editingId) {
+        await updateMySiteSubmission(editingId, payload);
+        setMessage('Votre demande a été modifiée avec succès.');
+        setEditingId(null);
+      } else {
+        const requestId = await submitSiteListing(payload);
+        setMessage('Demande envoyée ! Elle est en attente d’évaluation. Zack vous contactera après examen du site. Référence : ' + requestId);
+      }
       setName(''); setUrl(''); setShortDescription(''); setLongDescription(''); setTags(''); setContacts(initialContacts);
     } catch (err) { setError(err instanceof Error ? err.message : 'Impossible d’envoyer la demande.'); }
+    finally { setBusy(false); }
+  };
+
+  const startEditing = (item: SiteSubmission) => {
+    setEditingId(item.id);
+    setName(item.name); setUrl(item.url); setCategory(item.category);
+    setPricing(item.pricing); setShortDescription(item.description_short);
+    setLongDescription(item.description_long); setTags(item.tags.join(', '));
+    setOwnerPhone(item.ownerPhone); setContacts(item.contacts);
+    setError(''); setMessage('Vous modifiez la demande « ' + item.name + ' ».');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const cancelEditing = () => {
+    setEditingId(null); setName(''); setUrl(''); setShortDescription('');
+    setLongDescription(''); setTags(''); setContacts(initialContacts);
+    setMessage('Modification annulée.');
+  };
+
+  const handleDeleteRequest = async (item: SiteSubmission) => {
+    if (!window.confirm('Supprimer définitivement la demande « ' + item.name + ' » ?')) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      await deleteMySiteSubmission(item.id);
+      if (editingId === item.id) cancelEditing();
+      setMessage('La demande a été supprimée.');
+    } catch (err) { setError(err instanceof Error ? err.message : 'Suppression impossible.'); }
     finally { setBusy(false); }
   };
 
@@ -146,7 +181,7 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
               <label className="block space-y-1"><span className="text-xs font-medium">Adresse e-mail</span><input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldClass} placeholder="vous@exemple.com"/></label>
               <label className="block space-y-1"><span className="text-xs font-medium">Mot de passe</span><input required type="password" minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} className={fieldClass} placeholder="8 caractères minimum"/></label>
               {mode === 'signup' && <label className="block space-y-1"><span className="text-xs font-medium">Numéro de téléphone</span><input required type="tel" value={accountPhone} onChange={(e) => setAccountPhone(e.target.value)} className={fieldClass} placeholder="+509 ..."/></label>}
-              <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF6B35] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Veuillez patienter…' : mode === 'signup' ? 'Créer mon compte' : 'Me connecter'}<ArrowLeft className="h-4 w-4 rotate-180"/></button>
+              <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF6B35] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Veuillez patienter…' : mode === 'signup' ? 'Créer mon compte' : 'Me connecter'}<ArrowLeft className="h-4 w-4 rotate-180"/></button>{editingId && <button type="button" onClick={cancelEditing} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm"><X className="h-4 w-4"/> Annuler la modification</button>}
             </form>
           </section>}
 
@@ -157,7 +192,7 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
           </section>}
 
           {user?.emailVerified && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Informations du site</h2><button type="button" onClick={() => signOutAdmin().then(() => setUser(null))} className="text-xs underline opacity-65">Déconnexion</button></div>
+            <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">{editingId ? "Modifier ma demande" : "Informations du site"}</h2><button type="button" onClick={() => signOutAdmin().then(() => setUser(null))} className="text-xs underline opacity-65">Déconnexion</button></div>
             <p className="text-xs opacity-65">Connecté : {user.email} · e-mail vérifié</p>
             <form onSubmit={handleSubmitRequest} className="space-y-3">
               <label className="block space-y-1"><span className="text-xs font-medium">Nom du site ou projet *</span><input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} placeholder="Nom de votre projet"/></label>
@@ -171,11 +206,11 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
               <label className="block space-y-1"><span className="text-xs font-medium">Tags (séparés par des virgules)</span><input value={tags} onChange={(e) => setTags(e.target.value)} className={fieldClass} placeholder="outil, éducation, commerce"/></label>
               <label className="block space-y-1"><span className="text-xs font-medium">Téléphone pour vous contacter *</span><input required type="tel" value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} className={fieldClass} placeholder="+509 ..."/></label>
               <details className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-3"><summary className="cursor-pointer text-sm font-medium">Contacts à afficher sur la fiche (facultatif)</summary><div className="mt-3 grid gap-3 sm:grid-cols-2">{(['whatsapp','email','facebook','instagram','tiktok','other'] as const).map((key) => <label key={key} className="block space-y-1"><span className="text-xs capitalize">{key === 'other' ? 'Autre contact' : key}</span><input value={contacts[key]} onChange={(e) => setContacts((prev) => ({...prev,[key]:e.target.value}))} className={fieldClass} placeholder={key === 'email' ? 'contact@exemple.com' : 'https://…'}/></label>)}</div></details>
-              <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF6B35] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"><Send className="h-4 w-4"/>{busy ? 'Envoi…' : 'Envoyer ma demande'}</button>
+              <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF6B35] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"><Send className="h-4 w-4"/>{busy ? "Veuillez patienter…" : editingId ? "Enregistrer les modifications" : "Envoyer ma demande"}</button>
             </form>
           </section>}
 
-          {user?.emailVerified && items.length > 0 && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3"><h2 className="font-semibold">Mes demandes</h2>{items.map((item) => <div key={item.id} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-3 space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">{item.name}</p><span className="rounded-full bg-[#FF6B35]/10 px-2.5 py-1 text-xs text-[#FF6B35]">{statusLabel(item.status)}</span></div>{item.adminNote && <p className="text-sm opacity-75">Message de Zack : {item.adminNote}</p>}{item.status === 'payment_due' && <div className="space-y-2"><p className="text-xs opacity-70">Après contact avec Zack et paiement, saisissez votre référence ou le numéro de transaction.</p><input value={paymentRefs[item.id] || ''} onChange={(e) => setPaymentRefs((prev) => ({...prev,[item.id]:e.target.value}))} className={fieldClass} placeholder="Référence du paiement"/><button type="button" disabled={busy} onClick={() => handlePaymentReference(item)} className="rounded-xl bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white">Transmettre la référence</button></div>}{item.status === 'published' && <a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#FF6B35]">Voir mon site <ExternalLink className="h-3 w-3"/></a>}</div>)}</section>}
+          {user?.emailVerified && items.length > 0 && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3"><h2 className="font-semibold">Mes demandes</h2>{items.map((item) => <details key={item.id} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-3 space-y-2"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold">{item.name}</span><span className="rounded-full bg-[#FF6B35]/10 px-2.5 py-1 text-xs text-[#FF6B35]">{statusLabel(item.status)}</span></summary><div className="mt-3 space-y-3"><a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#FF6B35]">Ouvrir le site <ExternalLink className="h-3 w-3"/></a><p className="text-sm">{item.description_short}</p>{item.description_long && <p className="text-xs opacity-70">{item.description_long}</p>}<p className="text-xs opacity-65">Catégorie : {item.category} · Offre : {item.pricing}</p><p className="text-xs opacity-65">Téléphone : {item.ownerPhone}</p>{item.adminNote && <p className="rounded-lg bg-[#FF6B35]/[0.07] p-3 text-sm">Message de Zack : {item.adminNote}</p>}{['pending_review','needs_changes'].includes(item.status) && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => startEditing(item)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white"><Pencil className="h-3.5 w-3.5"/> Modifier</button><button type="button" disabled={busy} onClick={() => handleDeleteRequest(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-600"><Trash2 className="h-3.5 w-3.5"/> Supprimer</button></div>}{item.status === 'payment_due' && <div className="space-y-2"><p className="text-xs opacity-70">Après contact avec Zack et paiement, saisissez votre référence ou le numéro de transaction.</p><input value={paymentRefs[item.id] || ''} onChange={(e) => setPaymentRefs((prev) => ({...prev,[item.id]:e.target.value}))} className={fieldClass} placeholder="Référence du paiement"/><button type="button" disabled={busy} onClick={() => handlePaymentReference(item)} className="rounded-xl bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white">Transmettre la référence</button></div>}{item.status === 'published' && <a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#FF6B35]">Voir mon site <ExternalLink className="h-3 w-3"/></a>}</div></details>)}</section>}
         </div>
       </div>
     </main>
