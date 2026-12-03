@@ -828,6 +828,55 @@ export async function submitSiteListing(input: {
   return ref.id;
 }
 
+export async function updateMySiteSubmission(id: string, input: {
+  ownerPhone: string; name: string; url: string; description_short: string;
+  description_long: string; category: string; pricing: SitePricing;
+  tags: string[]; contacts: SiteSubmissionContacts;
+}): Promise<void> {
+  const current = auth.currentUser;
+  if (!current || !current.emailVerified) throw new Error('Connectez-vous avec un e-mail vérifié.');
+  const parsedUrl = new URL(input.url.trim());
+  if (parsedUrl.protocol !== 'https:') throw new Error('Le lien du site doit commencer par https://');
+  const ref = doc(db, 'site_submissions', id);
+  const snap = await getDoc(ref);
+  if (!snap.exists() || snap.data().ownerUid !== current.uid ||
+      !['pending_review', 'needs_changes'].includes(String(snap.data().status))) {
+    throw new Error('Cette demande ne peut plus être modifiée.');
+  }
+  await updateDoc(ref, {
+    ownerPhone: input.ownerPhone.trim().slice(0,40),
+    name: input.name.trim().slice(0,120),
+    url: parsedUrl.toString().slice(0,1000),
+    description_short: input.description_short.trim().slice(0,300),
+    description_long: input.description_long.trim().slice(0,3000),
+    category: input.category.slice(0,60),
+    pricing: input.pricing,
+    tags: input.tags.slice(0,15).map((tag) => tag.slice(0,50)),
+    contacts: {
+      phone: input.contacts.phone.slice(0,60),
+      whatsapp: input.contacts.whatsapp.slice(0,60),
+      email: input.contacts.email.slice(0,200),
+      facebook: input.contacts.facebook.slice(0,300),
+      instagram: input.contacts.instagram.slice(0,300),
+      tiktok: input.contacts.tiktok.slice(0,300),
+      other: input.contacts.other.slice(0,300),
+    },
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function deleteMySiteSubmission(id: string): Promise<void> {
+  const current = auth.currentUser;
+  if (!current || !current.emailVerified) throw new Error('Connectez-vous avec un e-mail vérifié.');
+  const ref = doc(db, 'site_submissions', id);
+  const snap = await getDoc(ref);
+  if (!snap.exists() || snap.data().ownerUid !== current.uid ||
+      !['pending_review', 'needs_changes'].includes(String(snap.data().status))) {
+    throw new Error('Cette demande ne peut plus être supprimée.');
+  }
+  await deleteDoc(ref);
+}
+
 export function subscribeMySiteSubmissions(uid: string, onData: (items: SiteSubmission[]) => void, onError?: (error: unknown) => void): Unsubscribe {
   const requestsQuery = query(collection(db, 'site_submissions'), where('ownerUid', '==', uid));
   return onSnapshot(requestsQuery, (snapshot) => onData(snapshot.docs.map((item) => mapSiteSubmission(item.id, item.data())).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())), (error) => {
