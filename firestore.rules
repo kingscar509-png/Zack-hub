@@ -291,6 +291,21 @@ service cloud.firestore {
       allow update: if isSignedIn() &&
         request.auth.token.email_verified == true &&
         existing().ownerUid == request.auth.uid &&
+        existing().status in ['pending_review','needs_changes'] &&
+        incoming().status == existing().status &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().ownerEmail == existing().ownerEmail &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().adminNote == existing().adminNote &&
+        incoming().paymentReference == existing().paymentReference &&
+        incoming().publishedSiteId == existing().publishedSiteId &&
+        incoming().updatedAt == request.time &&
+        validSubmission(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['ownerPhone','name','url','description_short','description_long','category','pricing','tags','contacts','updatedAt']);
+
+      allow update: if isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        existing().ownerUid == request.auth.uid &&
         existing().status == 'payment_due' &&
         incoming().status == 'payment_submitted' &&
         incoming().paymentReference is string &&
@@ -299,7 +314,12 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status','paymentReference','updatedAt']);
 
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() || (
+        isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        existing().ownerUid == request.auth.uid &&
+        existing().status in ['pending_review','needs_changes']
+      );
     }
 
     match /links/{linkId} {
