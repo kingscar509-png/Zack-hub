@@ -25,7 +25,8 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn() &&
         request.auth.token.email_verified == true &&
-        request.auth.token.email == 'kingscar509@gmail.com';
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'kingscar509@gmail.com';
     }
 
     function isValidSocials(socials) {
@@ -122,7 +123,7 @@ service cloud.firestore {
           'createdAt'
         ]) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
-        data.url is string && data.url.size() >= 1 && data.url.size() <= 1000 &&
+        data.url is string && data.url.size() >= 8 && data.url.size() <= 1000 && data.url.matches('^https?://[^\\s]*$') &&
         data.description_short is string && data.description_short.size() <= 300 &&
         data.description_long is string && data.description_long.size() <= 3000 &&
         data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
@@ -166,9 +167,10 @@ service cloud.firestore {
           'updated_at'
         ]) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
-        data.url is string && data.url.size() >= 8 && data.url.size() <= 1000 &&
+        data.url is string && data.url.size() >= 8 && data.url.size() <= 1000 && data.url.matches('^https?://[^\\s]+$') &&
         data.description is string && data.description.size() <= 2000 &&
         data.image_url is string && data.image_url.size() <= 1000 &&
+        (data.image_url == '' || data.image_url.matches('^https?://[^\\s]+$') || data.image_url.matches('^/[^\\s]*$')) &&
         data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
         data.plan in ['essentiel', 'visibilite_plus', 'premium'] &&
         data.status in ['active', 'expired'] &&
@@ -269,7 +271,7 @@ service cloud.firestore {
         data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 200 &&
         data.ownerPhone is string && data.ownerPhone.size() >= 5 && data.ownerPhone.size() <= 40 &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
-        data.url is string && data.url.size() >= 10 && data.url.size() <= 1000 && data.url.matches('^https://[^ ]+$') &&
+        data.url is string && data.url.size() >= 10 && data.url.size() <= 1000 && data.url.matches('^https://[^\\s]+$') &&
         data.description_short is string && data.description_short.size() >= 1 && data.description_short.size() <= 300 &&
         data.description_long is string && data.description_long.size() <= 3000 &&
         data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
@@ -433,13 +435,18 @@ service cloud.firestore {
               'publishedSiteId',
               'updatedAt'
             ]) &&
+            (existing().status != 'published' || (incoming().status == 'published' && incoming().publishedSiteId == existing().publishedSiteId)) &&
+            (incoming().status != 'payment_verified' || existing().status in ['payment_due', 'payment_submitted', 'payment_verified']) &&
+            (incoming().status == 'published' || incoming().publishedSiteId == existing().publishedSiteId) &&
             (
               incoming().status != 'published' ||
               existing().status == 'published' ||
               (
                 existing().status == 'payment_verified' &&
                 isValidId(incoming().publishedSiteId) &&
-                existsAfter(/databases/$(database)/documents/sites/$(incoming().publishedSiteId))
+                incoming().publishedSiteId == 'site_request_' + requestId &&
+                existsAfter(/databases/$(database)/documents/sites/$(incoming().publishedSiteId)) &&
+                getAfter(/databases/$(database)/documents/sites/$(incoming().publishedSiteId)).data.url == existing().url
               )
             )
           ) ||
