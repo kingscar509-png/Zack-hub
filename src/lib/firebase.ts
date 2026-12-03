@@ -731,6 +731,7 @@ export async function refreshApplicantVerification(): Promise<boolean> {
   const current = auth.currentUser;
   if (!current) return false;
   await reload(current);
+  await current.getIdToken(true);
   return current.emailVerified;
 }
 
@@ -795,6 +796,7 @@ export async function submitSiteListing(input: {
   const current = auth.currentUser;
   if (!current || !current.email) throw new Error('Connectez-vous pour envoyer votre demande.');
   await reload(current);
+  await current.getIdToken(true);
   if (!current.emailVerified) throw new Error('Veuillez d’abord confirmer votre adresse e-mail.');
   const parsedUrl = new URL(input.url.trim());
   if (parsedUrl.protocol !== 'https:') throw new Error('Le lien du site doit commencer par https://');
@@ -834,7 +836,10 @@ export async function updateMySiteSubmission(id: string, input: {
   tags: string[]; contacts: SiteSubmissionContacts;
 }): Promise<void> {
   const current = auth.currentUser;
-  if (!current || !current.emailVerified) throw new Error('Connectez-vous avec un e-mail vérifié.');
+  if (!current) throw new Error('Connectez-vous avec un e-mail vérifié.');
+  await reload(current);
+  await current.getIdToken(true);
+  if (!current.emailVerified) throw new Error('Connectez-vous avec un e-mail vérifié.');
   const parsedUrl = new URL(input.url.trim());
   if (parsedUrl.protocol !== 'https:') throw new Error('Le lien du site doit commencer par https://');
   const ref = doc(db, 'site_submissions', id);
@@ -867,7 +872,10 @@ export async function updateMySiteSubmission(id: string, input: {
 
 export async function deleteMySiteSubmission(id: string): Promise<void> {
   const current = auth.currentUser;
-  if (!current || !current.emailVerified) throw new Error('Connectez-vous avec un e-mail vérifié.');
+  if (!current) throw new Error('Connectez-vous avec un e-mail vérifié.');
+  await reload(current);
+  await current.getIdToken(true);
+  if (!current.emailVerified) throw new Error('Connectez-vous avec un e-mail vérifié.');
   const ref = doc(db, 'site_submissions', id);
   const snap = await getDoc(ref);
   if (!snap.exists() || snap.data().ownerUid !== current.uid ||
@@ -906,7 +914,10 @@ export async function updateSiteSubmissionAdmin(id: string, status: SiteSubmissi
 
 export async function submitSitePaymentReference(id: string, reference: string): Promise<void> {
   const current = auth.currentUser;
-  if (!current || !current.emailVerified || reference.trim().length < 2) throw new Error('Connectez-vous avec un e-mail vérifié et saisissez une référence valide.');
+  if (!current || reference.trim().length < 2) throw new Error('Connectez-vous avec un e-mail vérifié et saisissez une référence valide.');
+  await reload(current);
+  await current.getIdToken(true);
+  if (!current.emailVerified) throw new Error('Connectez-vous avec un e-mail vérifié et saisissez une référence valide.');
   const requestRef = doc(db, 'site_submissions', id);
   const snap = await getDoc(requestRef);
   if (!snap.exists() || snap.data().ownerUid !== current.uid || snap.data().status !== 'payment_due') throw new Error('Cette demande n’est pas en attente de paiement.');
