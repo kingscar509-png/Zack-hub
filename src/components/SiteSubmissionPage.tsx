@@ -34,7 +34,7 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
   const [ownerPhone, setOwnerPhone] = useState('');
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
-  const [category, setCategory] = useState(FIXED_CATEGORIES[0] || 'Autre');
+  const [category, setCategory] = useState<string>(FIXED_CATEGORIES[0] || 'Autre');
   const [shortDescription, setShortDescription] = useState('');
   const [longDescription, setLongDescription] = useState('');
   const [pricing, setPricing] = useState<'gratuit' | 'freemium' | 'payant'>('gratuit');
