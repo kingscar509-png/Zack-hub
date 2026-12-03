@@ -1,1 +1,509 @@
-export const FIRESTORE_RULES_TEXT = "rules_version = '2';\n\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if false;\n    }\n\n    function isValidId(id) {\n      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\\\-]+$');\n    }\n\n    function incoming() {\n      return request.resource.data;\n    }\n\n    function existing() {\n      return resource.data;\n    }\n\n    function isSignedIn() {\n      return request.auth != null;\n    }\n\n    function isAdmin() {\n      return isSignedIn() &&\n        request.auth.token.email_verified == true &&\n        request.auth.token.email == 'kingscar509@gmail.com';\n    }\n\n    function isValidSocials(socials) {\n      return socials is map &&\n        socials.keys().hasAll(['twitter', 'instagram', 'youtube', 'github', 'tiktok', 'whatsapp']) &&\n        socials.keys().hasOnly(['twitter', 'instagram', 'youtube', 'github', 'tiktok', 'whatsapp']) &&\n        socials.twitter is string && socials.twitter.size() <= 500 &&\n        socials.instagram is string && socials.instagram.size() <= 500 &&\n        socials.youtube is string && socials.youtube.size() <= 500 &&\n        socials.github is string && socials.github.size() <= 500 &&\n        socials.tiktok is string && socials.tiktok.size() <= 500 &&\n        socials.whatsapp is string && socials.whatsapp.size() <= 60;\n    }\n\n    function isValidProfile(data) {\n      return data is map &&\n        data.keys().hasAll([\n          'photo_url',\n          'name',\n          'bio',\n          'description',\n          'contact_email',\n          'hide_login_prompt',\n          'socials',\n          'updatedAt'\n        ]) &&\n        data.keys().hasOnly([\n          'photo_url',\n          'name',\n          'bio',\n          'description',\n          'contact_email',\n          'hide_login_prompt',\n          'socials',\n          'updatedAt'\n        ]) &&\n        data.photo_url is string && data.photo_url.size() <= 120000 &&\n        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&\n        data.bio is string && data.bio.size() <= 500 &&\n        data.description is string && data.description.size() <= 2000 &&\n        data.contact_email is string && data.contact_email.size() <= 200 &&\n        data.hide_login_prompt is bool &&\n        isValidSocials(data.socials) &&\n        data.updatedAt is timestamp;\n    }\n\n    function isValidTags(tags) {\n      return tags is list &&\n        tags.size() <= 15 &&\n        (tags.size() == 0 || (tags[0] is string && tags[0].size() <= 50));\n    }\n\n    function isValidSiteOwnerContacts(contacts) {\n      return contacts is map &&\n        contacts.keys().hasAll(['whatsapp', 'email', 'website', 'facebook', 'instagram', 'tiktok', 'telegram', 'other']) &&\n        contacts.keys().hasOnly(['whatsapp', 'email', 'website', 'facebook', 'instagram', 'tiktok', 'telegram', 'other']) &&\n        contacts.whatsapp is string && contacts.whatsapp.size() <= 500 &&\n        contacts.email is string && contacts.email.size() <= 500 &&\n        contacts.website is string && contacts.website.size() <= 500 &&\n        contacts.facebook is string && contacts.facebook.size() <= 500 &&\n        contacts.instagram is string && contacts.instagram.size() <= 500 &&\n        contacts.tiktok is string && contacts.tiktok.size() <= 500 &&\n        contacts.telegram is string && contacts.telegram.size() <= 500 &&\n        contacts.other is string && contacts.other.size() <= 500;\n    }\n\n    function isValidSite(data) {\n      return data is map &&\n        data.keys().hasAll([\n          'name',\n          'url',\n          'description_short',\n          'description_long',\n          'category',\n          'pricing',\n          'tags',\n          'pinned',\n          'is_mine',\n          'order',\n          'createdAt'\n        ]) &&\n        data.keys().hasOnly([\n          'name',\n          'url',\n          'description_short',\n          'description_long',\n          'category',\n          'pricing',\n          'tags',\n          'pinned',\n          'is_mine',\n          'order',\n          'createdAt',\n          'owner_contacts'\n        ]) &&\n        (!data.keys().hasAny(['owner_contacts']) || isValidSiteOwnerContacts(data.owner_contacts)) &&\n        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&\n        data.url is string && data.url.size() >= 1 && data.url.size() <= 1000 &&\n        data.description_short is string && data.description_short.size() <= 300 &&\n        data.description_long is string && data.description_long.size() <= 3000 &&\n        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&\n        data.pricing in ['gratuit', 'freemium', 'payant'] &&\n        isValidTags(data.tags) &&\n        data.pinned is bool &&\n        data.is_mine is bool &&\n        data.order is number && data.order >= 0 && data.order <= 1000 &&\n        data.createdAt is timestamp;\n    }\n\n\n    function isValidSponsorContacts(contacts) {\n      return contacts is map &&\n        contacts.keys().hasAll(['whatsapp', 'email', 'website', 'facebook', 'instagram', 'tiktok', 'telegram', 'other']) &&\n        contacts.keys().hasOnly(['whatsapp', 'email', 'website', 'facebook', 'instagram', 'tiktok', 'telegram', 'other']) &&\n        contacts.whatsapp is string && contacts.whatsapp.size() <= 500 &&\n        contacts.email is string && contacts.email.size() <= 500 &&\n        contacts.website is string && contacts.website.size() <= 500 &&\n        contacts.facebook is string && contacts.facebook.size() <= 500 &&\n        contacts.instagram is string && contacts.instagram.size() <= 500 &&\n        contacts.tiktok is string && contacts.tiktok.size() <= 500 &&\n        contacts.telegram is string && contacts.telegram.size() <= 500 &&\n        contacts.other is string && contacts.other.size() <= 500;\n    }\n\n    function isValidSponsor(data) {\n      return data is map &&\n        data.keys().hasAll(['name', 'url', 'description', 'image_url', 'category', 'plan', 'status', 'contacts', 'starts_at', 'expires_at', 'created_at', 'updated_at']) &&\n        data.keys().hasOnly(['name', 'url', 'description', 'image_url', 'category', 'plan', 'status', 'contacts', 'starts_at', 'expires_at', 'created_at', 'updated_at']) &&\n        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&\n        data.url is string && data.url.size() >= 8 && data.url.size() <= 1000 &&\n        data.description is string && data.description.size() <= 2000 &&\n        data.image_url is string && data.image_url.size() <= 1000 &&\n        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&\n        data.plan in ['essentiel', 'visibilite_plus', 'premium'] &&\n        data.status in ['active', 'expired'] &&\n        isValidSponsorContacts(data.contacts) &&\n        data.starts_at is timestamp && data.expires_at is timestamp && data.expires_at > data.starts_at &&\n        data.created_at is timestamp && data.updated_at is timestamp;\n    }\n\n    match /test/connection {\n      allow get: if true;\n      allow list, write: if false;\n    }\n\n    match /profile/{profileId} {\n      allow get: if isValidId(profileId);\n      allow list: if false;\n      allow create: if profileId == 'main' &&\n        isAdmin() &&\n        isValidProfile(incoming()) &&\n        incoming().updatedAt == request.time;\n      allow update: if profileId == 'main' &&\n        isAdmin() &&\n        isValidProfile(incoming()) &&\n        incoming().updatedAt == request.time &&\n        incoming().diff(existing()).affectedKeys().hasOnly([\n          'photo_url',\n          'name',\n          'bio',\n          'description',\n          'contact_email',\n          'hide_login_prompt',\n          'socials',\n          'updatedAt'\n        ]);\n      allow delete: if false;\n    }\n\n    match /sites/{siteId} {\n      allow get: if isValidId(siteId);\n      allow list: if true;\n      allow create: if isValidId(siteId) &&\n        isAdmin() &&\n        isValidSite(incoming()) &&\n        incoming().createdAt == request.time;\n      allow update: if isValidId(siteId) &&\n        isAdmin() &&\n        isValidSite(incoming()) &&\n        incoming().createdAt == existing().createdAt &&\n        incoming().diff(existing()).affectedKeys().hasOnly([\n          'name',\n          'url',\n          'description_short',\n          'description_long',\n          'category',\n          'pricing',\n          'tags',\n          'pinned',\n          'is_mine',\n          'order',\n          'owner_contacts'\n        ]);\n      allow delete: if isValidId(siteId) && isAdmin();\n    }\n\n    match /sponsored_sites/{sponsorId} {\n      allow get: if isValidId(sponsorId) &&\n        (isAdmin() || (resource.data.status == 'active' && resource.data.expires_at > request.time));\n      allow list: if isAdmin() || resource.data.status == 'active';\n      allow create: if isValidId(sponsorId) && isAdmin() && isValidSponsor(incoming()) &&\n        incoming().created_at == request.time && incoming().updated_at == request.time;\n      allow update: if isValidId(sponsorId) && isAdmin() && isValidSponsor(incoming()) &&\n        incoming().created_at == existing().created_at &&\n        incoming().updated_at == request.time;\n      allow delete: if isValidId(sponsorId) && isAdmin();\n    }\n\n    match /site_submissions/{requestId} {\n      function validSubmission(data) {\n        return data is map &&\n          data.keys().hasAll(['ownerUid','ownerEmail','ownerPhone','name','url','description_short','description_long','category','pricing','tags','contacts','status','adminNote','paymentReference','publishedSiteId','createdAt','updatedAt']) &&\n          data.keys().hasOnly(['ownerUid','ownerEmail','ownerPhone','name','url','description_short','description_long','category','pricing','tags','contacts','status','adminNote','paymentReference','publishedSiteId','createdAt','updatedAt']) &&\n          data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&\n          data.ownerEmail is string && data.ownerEmail.size() <= 200 &&\n          data.ownerPhone is string && data.ownerPhone.size() >= 5 && data.ownerPhone.size() <= 40 &&\n          data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&\n          data.url is string && data.url.matches('^https://[^ ]+$') && data.url.size() <= 1000 &&\n          data.description_short is string && data.description_short.size() <= 300 &&\n          data.description_long is string && data.description_long.size() <= 3000 &&\n          data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&\n          data.pricing in ['gratuit','freemium','payant'] &&\n          data.tags is list && data.tags.size() <= 15 &&\n          data.contacts is map &&\n          data.contacts.keys().hasAll(['phone','whatsapp','email','facebook','instagram','tiktok','other']) &&\n          data.contacts.keys().hasOnly(['phone','whatsapp','email','facebook','instagram','tiktok','other']) &&\n          data.contacts.phone is string && data.contacts.phone.size() <= 60 &&\n          data.contacts.whatsapp is string && data.contacts.whatsapp.size() <= 60 &&\n          data.contacts.email is string && data.contacts.email.size() <= 200 &&\n          data.contacts.facebook is string && data.contacts.facebook.size() <= 300 &&\n          data.contacts.instagram is string && data.contacts.instagram.size() <= 300 &&\n          data.contacts.tiktok is string && data.contacts.tiktok.size() <= 300 &&\n          data.contacts.other is string && data.contacts.other.size() <= 300 &&\n          data.status in ['pending_review','payment_due','payment_submitted','payment_verified','published','needs_changes','rejected'] &&\n          data.adminNote is string && data.adminNote.size() <= 2000 &&\n          data.paymentReference is string && data.paymentReference.size() <= 300 &&\n          data.publishedSiteId is string && data.publishedSiteId.size() <= 128 &&\n          data.createdAt is timestamp && data.updatedAt is timestamp;\n      }\n\n      allow create: if isSignedIn() &&\n        request.auth.token.email_verified == true &&\n        incoming().ownerUid == request.auth.uid &&\n        incoming().ownerEmail == request.auth.token.email &&\n        incoming().status == 'pending_review' &&\n        incoming().adminNote == '' &&\n        incoming().paymentReference == '' &&\n        incoming().publishedSiteId == '' &&\n        incoming().createdAt == request.time &&\n        incoming().updatedAt == request.time &&\n        validSubmission(incoming());\n\n      allow get, list: if isAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);\n\n      allow update: if isAdmin() &&\n        validSubmission(incoming()) &&\n        incoming().ownerUid == existing().ownerUid &&\n        incoming().ownerEmail == existing().ownerEmail &&\n        incoming().createdAt == existing().createdAt &&\n        incoming().updatedAt == request.time &&\n        incoming().diff(existing()).affectedKeys().hasOnly(['status','adminNote','paymentReference','publishedSiteId','updatedAt']);\n\n      allow update: if isSignedIn() &&\n        request.auth.token.email_verified == true &&\n        existing().ownerUid == request.auth.uid &&\n        existing().status in ['pending_review','needs_changes'] &&\n        incoming().status == existing().status &&\n        incoming().ownerUid == existing().ownerUid &&\n        incoming().ownerEmail == existing().ownerEmail &&\n        incoming().createdAt == existing().createdAt &&\n        incoming().adminNote == existing().adminNote &&\n        incoming().paymentReference == existing().paymentReference &&\n        incoming().publishedSiteId == existing().publishedSiteId &&\n        incoming().updatedAt == request.time &&\n        validSubmission(incoming()) &&\n        incoming().diff(existing()).affectedKeys().hasOnly(['ownerPhone','name','url','description_short','description_long','category','pricing','tags','contacts','updatedAt']);\n\n      allow update: if isSignedIn() &&\n        request.auth.token.email_verified == true &&\n        existing().ownerUid == request.auth.uid &&\n        existing().status == 'payment_due' &&\n        incoming().status == 'payment_submitted' &&\n        incoming().paymentReference is string &&\n        incoming().paymentReference.size() >= 2 &&\n        incoming().paymentReference.size() <= 300 &&\n        incoming().updatedAt == request.time &&\n        incoming().diff(existing()).affectedKeys().hasOnly(['status','paymentReference','updatedAt']);\n\n      allow delete: if isAdmin() || (\n        isSignedIn() &&\n        request.auth.token.email_verified == true &&\n        existing().ownerUid == request.auth.uid &&\n        existing().status in ['pending_review','needs_changes']\n      );\n    }\n\n    match /links/{linkId} {\n      allow get, list: if isAdmin();\n      allow delete: if isValidId(linkId) && isAdmin();\n      allow create, update: if false;\n    }\n  }\n}\n";
+export const FIRESTORE_RULES_TEXT = `rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'kingscar509@gmail.com';
+    }
+
+    function isValidSocials(socials) {
+      return socials is map &&
+        socials.keys().hasAll(['twitter', 'instagram', 'youtube', 'github', 'tiktok', 'whatsapp']) &&
+        socials.keys().hasOnly(['twitter', 'instagram', 'youtube', 'github', 'tiktok', 'whatsapp']) &&
+        socials.twitter is string && socials.twitter.size() <= 500 &&
+        socials.instagram is string && socials.instagram.size() <= 500 &&
+        socials.youtube is string && socials.youtube.size() <= 500 &&
+        socials.github is string && socials.github.size() <= 500 &&
+        socials.tiktok is string && socials.tiktok.size() <= 500 &&
+        socials.whatsapp is string && socials.whatsapp.size() <= 60;
+    }
+
+    function isValidProfile(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'photo_url',
+          'name',
+          'bio',
+          'description',
+          'contact_email',
+          'hide_login_prompt',
+          'socials',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'photo_url',
+          'name',
+          'bio',
+          'description',
+          'contact_email',
+          'hide_login_prompt',
+          'socials',
+          'updatedAt'
+        ]) &&
+        data.photo_url is string && data.photo_url.size() <= 120000 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.bio is string && data.bio.size() <= 500 &&
+        data.description is string && data.description.size() <= 2000 &&
+        data.contact_email is string && data.contact_email.size() <= 200 &&
+        data.hide_login_prompt is bool &&
+        isValidSocials(data.socials) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTags(tags) {
+      return tags is list &&
+        tags.size() <= 15 &&
+        (tags.size() == 0 || (tags[0] is string && tags[0].size() <= 50));
+    }
+
+    function isValidContactsMap(contacts) {
+      return contacts is map &&
+        contacts.keys().hasAll(['whatsapp', 'email', 'website', 'facebook', 'instagram', 'tiktok', 'telegram', 'other']) &&
+        contacts.keys().hasOnly(['whatsapp', 'email', 'website', 'facebook', 'instagram', 'tiktok', 'telegram', 'other']) &&
+        contacts.whatsapp is string && contacts.whatsapp.size() <= 500 &&
+        contacts.email is string && contacts.email.size() <= 500 &&
+        contacts.website is string && contacts.website.size() <= 1000 &&
+        contacts.facebook is string && contacts.facebook.size() <= 500 &&
+        contacts.instagram is string && contacts.instagram.size() <= 500 &&
+        contacts.tiktok is string && contacts.tiktok.size() <= 500 &&
+        contacts.telegram is string && contacts.telegram.size() <= 500 &&
+        contacts.other is string && contacts.other.size() <= 500;
+    }
+
+    function isValidSite(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'name',
+          'url',
+          'description_short',
+          'description_long',
+          'category',
+          'pricing',
+          'tags',
+          'pinned',
+          'is_mine',
+          'order',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'name',
+          'url',
+          'description_short',
+          'description_long',
+          'category',
+          'pricing',
+          'tags',
+          'pinned',
+          'is_mine',
+          'order',
+          'owner_contacts',
+          'createdAt'
+        ]) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.url is string && data.url.size() >= 1 && data.url.size() <= 1000 &&
+        data.description_short is string && data.description_short.size() <= 300 &&
+        data.description_long is string && data.description_long.size() <= 3000 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.pricing in ['gratuit', 'freemium', 'payant'] &&
+        isValidTags(data.tags) &&
+        data.pinned is bool &&
+        data.is_mine is bool &&
+        data.order is number && data.order >= 0 && data.order <= 1000 &&
+        (!('owner_contacts' in data) || isValidContactsMap(data.owner_contacts)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSponsor(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'name',
+          'url',
+          'description',
+          'image_url',
+          'category',
+          'plan',
+          'status',
+          'contacts',
+          'starts_at',
+          'expires_at',
+          'created_at',
+          'updated_at'
+        ]) &&
+        data.keys().hasOnly([
+          'name',
+          'url',
+          'description',
+          'image_url',
+          'category',
+          'plan',
+          'status',
+          'contacts',
+          'starts_at',
+          'expires_at',
+          'created_at',
+          'updated_at'
+        ]) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.url is string && data.url.size() >= 8 && data.url.size() <= 1000 &&
+        data.description is string && data.description.size() <= 2000 &&
+        data.image_url is string && data.image_url.size() <= 1000 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.plan in ['essentiel', 'visibilite_plus', 'premium'] &&
+        data.status in ['active', 'expired'] &&
+        isValidContactsMap(data.contacts) &&
+        data.starts_at is timestamp &&
+        data.expires_at is timestamp &&
+        data.expires_at > data.starts_at &&
+        data.created_at is timestamp &&
+        data.updated_at is timestamp;
+    }
+
+    function isValidPepiteSiteIds(ids) {
+      return ids is list &&
+        ids.size() <= 100 &&
+        (ids.size() == 0 || (ids[0] is string && ids[0].size() >= 1 && ids[0].size() <= 128));
+    }
+
+    function isValidEssentialCategories(categories) {
+      return categories is list &&
+        categories.size() <= 22 &&
+        (categories.size() == 0 || (categories[0] is string && categories[0].size() >= 1 && categories[0].size() <= 60));
+    }
+
+    function isValidHubSections(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'featured_site_id',
+          'pepite_site_ids',
+          'essential_categories',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'featured_site_id',
+          'pepite_site_ids',
+          'essential_categories',
+          'updatedAt'
+        ]) &&
+        data.featured_site_id is string && data.featured_site_id.size() <= 128 &&
+        isValidPepiteSiteIds(data.pepite_site_ids) &&
+        isValidEssentialCategories(data.essential_categories) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubmissionContacts(contacts) {
+      return contacts is map &&
+        contacts.keys().hasAll(['phone', 'whatsapp', 'email', 'facebook', 'instagram', 'tiktok', 'other']) &&
+        contacts.keys().hasOnly(['phone', 'whatsapp', 'email', 'facebook', 'instagram', 'tiktok', 'other']) &&
+        contacts.phone is string && contacts.phone.size() <= 60 &&
+        contacts.whatsapp is string && contacts.whatsapp.size() <= 60 &&
+        contacts.email is string && contacts.email.size() <= 200 &&
+        contacts.facebook is string && contacts.facebook.size() <= 300 &&
+        contacts.instagram is string && contacts.instagram.size() <= 300 &&
+        contacts.tiktok is string && contacts.tiktok.size() <= 300 &&
+        contacts.other is string && contacts.other.size() <= 300;
+    }
+
+    function isValidSiteSubmission(data) {
+      return data is map &&
+        data.keys().hasAll([
+          'ownerUid',
+          'ownerEmail',
+          'ownerPhone',
+          'name',
+          'url',
+          'description_short',
+          'description_long',
+          'category',
+          'pricing',
+          'tags',
+          'contacts',
+          'status',
+          'adminNote',
+          'paymentReference',
+          'publishedSiteId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid',
+          'ownerEmail',
+          'ownerPhone',
+          'name',
+          'url',
+          'description_short',
+          'description_long',
+          'category',
+          'pricing',
+          'tags',
+          'contacts',
+          'status',
+          'adminNote',
+          'paymentReference',
+          'publishedSiteId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 200 &&
+        data.ownerPhone is string && data.ownerPhone.size() >= 5 && data.ownerPhone.size() <= 40 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.url is string && data.url.size() >= 10 && data.url.size() <= 1000 && data.url.matches('^https://[^ ]+$') &&
+        data.description_short is string && data.description_short.size() >= 1 && data.description_short.size() <= 300 &&
+        data.description_long is string && data.description_long.size() <= 3000 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.pricing in ['gratuit', 'freemium', 'payant'] &&
+        isValidTags(data.tags) &&
+        isValidSubmissionContacts(data.contacts) &&
+        data.status in [
+          'pending_review',
+          'payment_due',
+          'payment_submitted',
+          'payment_verified',
+          'published',
+          'needs_changes',
+          'rejected'
+        ] &&
+        data.adminNote is string && data.adminNote.size() <= 2000 &&
+        data.paymentReference is string && data.paymentReference.size() <= 300 &&
+        data.publishedSiteId is string && data.publishedSiteId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    match /profile/{profileId} {
+      allow get: if isValidId(profileId);
+      allow list: if false;
+      allow create: if profileId == 'main' &&
+        isAdmin() &&
+        isValidProfile(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if profileId == 'main' &&
+        isAdmin() &&
+        isValidProfile(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'photo_url',
+          'name',
+          'bio',
+          'description',
+          'contact_email',
+          'hide_login_prompt',
+          'socials',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /sites/{siteId} {
+      allow get: if isValidId(siteId);
+      allow list: if true;
+      allow create: if isValidId(siteId) &&
+        isAdmin() &&
+        isValidSite(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(siteId) &&
+        isAdmin() &&
+        isValidSite(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'url',
+          'description_short',
+          'description_long',
+          'category',
+          'pricing',
+          'tags',
+          'pinned',
+          'is_mine',
+          'order',
+          'owner_contacts'
+        ]);
+      allow delete: if isValidId(siteId) && isAdmin();
+    }
+
+    match /sponsored_sites/{sponsorId} {
+      allow get: if isValidId(sponsorId) &&
+        (isAdmin() || (existing().status == 'active' && existing().expires_at > request.time));
+      allow list: if isAdmin() || existing().status == 'active';
+      allow create: if isValidId(sponsorId) &&
+        isAdmin() &&
+        isValidSponsor(incoming()) &&
+        incoming().created_at == request.time &&
+        incoming().updated_at == request.time;
+      allow update: if isValidId(sponsorId) &&
+        isAdmin() &&
+        isValidSponsor(incoming()) &&
+        incoming().created_at == existing().created_at &&
+        incoming().updated_at == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'url',
+          'description',
+          'image_url',
+          'category',
+          'plan',
+          'status',
+          'contacts',
+          'starts_at',
+          'expires_at',
+          'updated_at'
+        ]);
+      allow delete: if isValidId(sponsorId) && isAdmin();
+    }
+
+    match /hub_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'sections';
+      allow list: if false;
+      allow create: if isValidId(configId) &&
+        configId == 'sections' &&
+        isAdmin() &&
+        isValidHubSections(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(configId) &&
+        configId == 'sections' &&
+        isAdmin() &&
+        isValidHubSections(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'featured_site_id',
+          'pepite_site_ids',
+          'essential_categories',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /site_submissions/{requestId} {
+      allow get: if isValidId(requestId) &&
+        (isAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() ||
+        (isSignedIn() && existing().ownerUid == request.auth.uid);
+      allow create: if isValidId(requestId) &&
+        isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email is string &&
+        isValidSiteSubmission(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().ownerEmail == request.auth.token.email.lower() &&
+        incoming().status == 'pending_review' &&
+        incoming().adminNote == '' &&
+        incoming().paymentReference == '' &&
+        incoming().publishedSiteId == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId) &&
+        isValidSiteSubmission(incoming()) && (
+          (
+            isAdmin() &&
+            incoming().ownerUid == existing().ownerUid &&
+            incoming().ownerEmail == existing().ownerEmail &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'adminNote',
+              'paymentReference',
+              'publishedSiteId',
+              'updatedAt'
+            ]) &&
+            (
+              incoming().status != 'published' ||
+              existing().status == 'published' ||
+              (
+                existing().status == 'payment_verified' &&
+                isValidId(incoming().publishedSiteId) &&
+                existsAfter(/databases/$(database)/documents/sites/$(incoming().publishedSiteId))
+              )
+            )
+          ) ||
+          (
+            isSignedIn() &&
+            request.auth.token.email_verified == true &&
+            existing().ownerUid == request.auth.uid &&
+            existing().status in ['pending_review', 'needs_changes'] &&
+            incoming().status == existing().status &&
+            incoming().ownerUid == existing().ownerUid &&
+            incoming().ownerEmail == existing().ownerEmail &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().adminNote == existing().adminNote &&
+            incoming().paymentReference == existing().paymentReference &&
+            incoming().publishedSiteId == existing().publishedSiteId &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerPhone',
+              'name',
+              'url',
+              'description_short',
+              'description_long',
+              'category',
+              'pricing',
+              'tags',
+              'contacts',
+              'updatedAt'
+            ])
+          ) ||
+          (
+            isSignedIn() &&
+            request.auth.token.email_verified == true &&
+            existing().ownerUid == request.auth.uid &&
+            existing().status == 'payment_due' &&
+            incoming().status == 'payment_submitted' &&
+            incoming().ownerUid == existing().ownerUid &&
+            incoming().ownerEmail == existing().ownerEmail &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().adminNote == existing().adminNote &&
+            incoming().publishedSiteId == existing().publishedSiteId &&
+            incoming().paymentReference.size() >= 2 &&
+            incoming().paymentReference.size() <= 300 &&
+            incoming().updatedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'paymentReference',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(requestId) && (
+        isAdmin() || (
+          isSignedIn() &&
+          request.auth.token.email_verified == true &&
+          existing().ownerUid == request.auth.uid &&
+          existing().status in ['pending_review', 'needs_changes']
+        )
+      );
+    }
+
+    match /links/{linkId} {
+      allow get, list: if isAdmin();
+      allow delete: if isValidId(linkId) && isAdmin();
+      allow create, update: if false;
+    }
+  }
+}`;
