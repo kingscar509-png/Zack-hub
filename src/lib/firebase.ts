@@ -798,6 +798,7 @@ export async function submitSiteListing(input: {
   await reload(current);
   await current.getIdToken(true);
   if (!current.emailVerified) throw new Error('Veuillez d’abord confirmer votre adresse e-mail.');
+  if (input.ownerPhone.trim().length < 5) throw new Error('Saisissez un numéro de téléphone valide (au moins 5 caractères).');
   const parsedUrl = new URL(input.url.trim());
   if (parsedUrl.protocol !== 'https:') throw new Error('Le lien du site doit commencer par https://');
   const ref = await addDoc(collection(db, 'site_submissions'), {
@@ -840,6 +841,7 @@ export async function updateMySiteSubmission(id: string, input: {
   await reload(current);
   await current.getIdToken(true);
   if (!current.emailVerified) throw new Error('Connectez-vous avec un e-mail vérifié.');
+  if (input.ownerPhone.trim().length < 5) throw new Error('Saisissez un numéro de téléphone valide (au moins 5 caractères).');
   const parsedUrl = new URL(input.url.trim());
   if (parsedUrl.protocol !== 'https:') throw new Error('Le lien du site doit commencer par https://');
   const ref = doc(db, 'site_submissions', id);
@@ -926,33 +928,40 @@ export async function submitSitePaymentReference(id: string, reference: string):
 
 export async function publishPaidSiteSubmission(request: SiteSubmission): Promise<string> {
   if (!isAuthorizedAdminUser(auth.currentUser)) throw new Error('Accès administrateur requis.');
-  if (request.status !== 'payment_verified') throw new Error('Vérifiez le paiement avant la publication.');
-  const siteId = `site_request_${request.id}`;
+  const reqRef = doc(db, 'site_submissions', request.id);
+  const reqSnap = await getDoc(reqRef);
+  if (!reqSnap.exists()) throw new Error('Demande introuvable.');
+  const fresh = mapSiteSubmission(reqSnap.id, reqSnap.data());
+  if (fresh.status !== 'payment_verified') throw new Error('Vérifiez le paiement avant la publication.');
+  const siteId = `site_request_${fresh.id}`;
+  const siteRef = doc(db, 'sites', siteId);
+  const existingSite = await getDoc(siteRef);
+  if (existingSite.exists()) throw new Error('Ce site est déjà publié dans le catalogue.');
   const batch = writeBatch(db);
-  batch.set(doc(db, 'sites', siteId), {
-    name: request.name,
-    url: request.url,
-    description_short: request.description_short,
-    description_long: request.description_long,
-    category: normalizeCategory(request.category),
-    pricing: normalizePricing(request.pricing),
-    tags: normalizeTags(request.tags),
+  batch.set(siteRef, {
+    name: fresh.name,
+    url: fresh.url,
+    description_short: fresh.description_short,
+    description_long: fresh.description_long,
+    category: normalizeCategory(fresh.category),
+    pricing: normalizePricing(fresh.pricing),
+    tags: normalizeTags(fresh.tags),
     pinned: false,
     is_mine: false,
     order: Date.now() % 1000,
     owner_contacts: {
-      whatsapp: request.contacts.whatsapp,
-      email: request.contacts.email || request.ownerEmail,
-      website: request.url,
-      facebook: request.contacts.facebook,
-      instagram: request.contacts.instagram,
-      tiktok: request.contacts.tiktok,
+      whatsapp: fresh.contacts.whatsapp,
+      email: fresh.contacts.email || fresh.ownerEmail,
+      website: fresh.url,
+      facebook: fresh.contacts.facebook,
+      instagram: fresh.contacts.instagram,
+      tiktok: fresh.contacts.tiktok,
       telegram: '',
-      other: request.contacts.other,
+      other: fresh.contacts.other,
     },
     createdAt: serverTimestamp(),
   });
-  batch.update(doc(db, 'site_submissions', request.id), {
+  batch.update(reqRef, {
     status: 'published',
     publishedSiteId: siteId,
     updatedAt: serverTimestamp(),
