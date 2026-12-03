@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { ArrowLeft, ExternalLink, LockKeyhole, MailCheck, Send, Pencil, Trash2, X } from 'lucide-react';
 import { auth, createSiteApplicant, refreshApplicantVerification, sendApplicantVerificationAgain, signInSiteApplicant, signOutAdmin, submitSiteListing, subscribeMySiteSubmissions, submitSitePaymentReference, updateMySiteSubmission, deleteMySiteSubmission } from '../lib/firebase';
-import { FIXED_CATEGORIES } from '../types/hub';
+import { FIXED_CATEGORIES, sanitizeHref } from '../types/hub';
 import type { SiteSubmission } from '../types/siteSubmission';
 
 interface SiteSubmissionPageProps {
@@ -27,6 +27,7 @@ function statusLabel(status: SiteSubmission['status']): string {
 
 export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) {
   const [user, setUser] = useState<User | null>(auth.currentUser);
+  const [emailVerified, setEmailVerified] = useState<boolean>(Boolean(auth.currentUser?.emailVerified));
   const [mode, setMode] = useState<'signup' | 'login'>('signup');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -47,14 +48,14 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  useEffect(() => onAuthStateChanged(auth, setUser), []);
+  useEffect(() => onAuthStateChanged(auth, (nextUser) => { setUser(nextUser); setEmailVerified(Boolean(nextUser?.emailVerified)); }), []);
   useEffect(() => {
-    if (!user?.emailVerified) {
+    if (!user || !emailVerified) {
       setItems([]);
       return;
     }
     return subscribeMySiteSubmissions(user.uid, setItems, (err) => setError(err instanceof Error ? err.message : 'Impossible de charger vos demandes.'));
-  }, [user?.uid, user?.emailVerified]);
+  }, [user, emailVerified]);
 
   const handleAccount = async (event: FormEvent) => {
     event.preventDefault();
@@ -69,6 +70,7 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
       } else {
         await signInSiteApplicant(email, password);
         setUser(auth.currentUser);
+        setEmailVerified(Boolean(auth.currentUser?.emailVerified));
         setMessage('Connexion réussie. Vérifiez l’état de votre adresse e-mail pour continuer.');
       }
     } catch (err) {
@@ -81,6 +83,7 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
     try {
       const verified = await refreshApplicantVerification();
       setUser(auth.currentUser);
+      setEmailVerified(verified);
       if (verified) setMessage('Adresse e-mail vérifiée. Vous pouvez maintenant envoyer votre demande.');
       else setMessage('La vérification n’est pas encore confirmée. Ouvrez le lien reçu par e-mail, puis réessayez.');
     } catch (err) { setError(err instanceof Error ? err.message : 'Vérification impossible.'); }
@@ -185,14 +188,14 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
             </form>
           </section>}
 
-          {user && !user.emailVerified && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3">
+          {user && !emailVerified && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3">
             <div className="flex items-center gap-2 font-semibold"><MailCheck className="h-5 w-5 text-[#FF6B35]"/> Vérifiez votre e-mail</div>
             <p className="text-sm opacity-75">Un lien de confirmation a été envoyé à {user.email}. Ouvrez-le, puis actualisez la vérification ici.</p>
             <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={verifyEmail} className="rounded-xl bg-[#FF6B35] px-4 py-2.5 text-sm font-semibold text-white">J’ai vérifié mon e-mail</button><button type="button" disabled={busy} onClick={() => sendApplicantVerificationAgain().then(() => setMessage('E-mail de vérification renvoyé.')).catch((err) => setError(err.message))} className="rounded-xl border px-4 py-2.5 text-sm">Renvoyer le lien</button></div>
           </section>}
 
-          {user?.emailVerified && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">{editingId ? "Modifier ma demande" : "Informations du site"}</h2><button type="button" onClick={() => signOutAdmin().then(() => setUser(null))} className="text-xs underline opacity-65">Déconnexion</button></div>
+          {user && emailVerified && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">{editingId ? "Modifier ma demande" : "Informations du site"}</h2><button type="button" onClick={() => signOutAdmin().then(() => { setUser(null); setEmailVerified(false); })} className="text-xs underline opacity-65">Déconnexion</button></div>
             <p className="text-xs opacity-65">Connecté : {user.email} · e-mail vérifié</p>
             <form onSubmit={handleSubmitRequest} className="space-y-3">
               <label className="block space-y-1"><span className="text-xs font-medium">Nom du site ou projet *</span><input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} className={fieldClass} placeholder="Nom de votre projet"/></label>
@@ -210,7 +213,7 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
             </form>
           </section>}
 
-          {user?.emailVerified && items.length > 0 && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3"><h2 className="font-semibold">Mes demandes</h2>{items.map((item) => <details key={item.id} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-3 space-y-2"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold">{item.name}</span><span className="rounded-full bg-[#FF6B35]/10 px-2.5 py-1 text-xs text-[#FF6B35]">{statusLabel(item.status)}</span></summary><div className="mt-3 space-y-3"><a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#FF6B35]">Ouvrir le site <ExternalLink className="h-3 w-3"/></a><p className="text-sm">{item.description_short}</p>{item.description_long && <p className="text-xs opacity-70">{item.description_long}</p>}<p className="text-xs opacity-65">Catégorie : {item.category} · Offre : {item.pricing}</p><p className="text-xs opacity-65">Téléphone : {item.ownerPhone}</p>{item.adminNote && <p className="rounded-lg bg-[#FF6B35]/[0.07] p-3 text-sm">Message de Zack : {item.adminNote}</p>}{['pending_review','needs_changes'].includes(item.status) && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => startEditing(item)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white"><Pencil className="h-3.5 w-3.5"/> Modifier</button><button type="button" disabled={busy} onClick={() => handleDeleteRequest(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-600"><Trash2 className="h-3.5 w-3.5"/> Supprimer</button></div>}{item.status === 'payment_due' && <div className="space-y-2"><p className="text-xs opacity-70">Après contact avec Zack et paiement, saisissez votre référence ou le numéro de transaction.</p><input value={paymentRefs[item.id] || ''} onChange={(e) => setPaymentRefs((prev) => ({...prev,[item.id]:e.target.value}))} className={fieldClass} placeholder="Référence du paiement"/><button type="button" disabled={busy} onClick={() => handlePaymentReference(item)} className="rounded-xl bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white">Transmettre la référence</button></div>}{item.status === 'published' && <a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#FF6B35]">Voir mon site <ExternalLink className="h-3 w-3"/></a>}</div></details>)}</section>}
+          {user && emailVerified && items.length > 0 && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3"><h2 className="font-semibold">Mes demandes</h2>{items.map((item) => <details key={item.id} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-3 space-y-2"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold">{item.name}</span><span className="rounded-full bg-[#FF6B35]/10 px-2.5 py-1 text-xs text-[#FF6B35]">{statusLabel(item.status)}</span></summary><div className="mt-3 space-y-3"><a href={sanitizeHref(item.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#FF6B35]">Ouvrir le site <ExternalLink className="h-3 w-3"/></a><p className="text-sm">{item.description_short}</p>{item.description_long && <p className="text-xs opacity-70">{item.description_long}</p>}<p className="text-xs opacity-65">Catégorie : {item.category} · Offre : {item.pricing}</p><p className="text-xs opacity-65">Téléphone : {item.ownerPhone}</p>{item.adminNote && <p className="rounded-lg bg-[#FF6B35]/[0.07] p-3 text-sm">Message de Zack : {item.adminNote}</p>}{['pending_review','needs_changes'].includes(item.status) && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => startEditing(item)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white"><Pencil className="h-3.5 w-3.5"/> Modifier</button><button type="button" disabled={busy} onClick={() => handleDeleteRequest(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-600"><Trash2 className="h-3.5 w-3.5"/> Supprimer</button></div>}{item.status === 'payment_due' && <div className="space-y-2"><p className="text-xs opacity-70">Après contact avec Zack et paiement, saisissez votre référence ou le numéro de transaction.</p><input value={paymentRefs[item.id] || ''} onChange={(e) => setPaymentRefs((prev) => ({...prev,[item.id]:e.target.value}))} className={fieldClass} placeholder="Référence du paiement"/><button type="button" disabled={busy} onClick={() => handlePaymentReference(item)} className="rounded-xl bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white">Transmettre la référence</button></div>}{item.status === 'published' && <a href={sanitizeHref(item.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#FF6B35]">Voir mon site <ExternalLink className="h-3 w-3"/></a>}</div></details>)}</section>}
         </div>
       </div>
     </main>
