@@ -243,14 +243,7 @@ service cloud.firestore {
           data.ownerEmail is string && data.ownerEmail.size() <= 200 &&
           data.ownerPhone is string && data.ownerPhone.size() >= 5 && data.ownerPhone.size() <= 40 &&
           data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
-          data.url is string && data.url.matches('^https://[^ ]+
-      allow get, list: if isAdmin();
-      allow delete: if isValidId(linkId) && isAdmin();
-      allow create, update: if false;
-    }
-  }
-}
-) && data.url.size() <= 1000 &&
+          data.url is string && data.url.matches('^https://[^ ]+$') && data.url.size() <= 1000 &&
           data.description_short is string && data.description_short.size() <= 300 &&
           data.description_long is string && data.description_long.size() <= 3000 &&
           data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
