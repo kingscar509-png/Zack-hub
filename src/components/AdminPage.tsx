@@ -1032,7 +1032,7 @@ export function AdminPage({
                               {(['gratuit', 'freemium', 'payant'] as const).map(
                                 (key) => (
                                   <option key={key} value={key}>
-                                    {PRICING_META[key].dot} {PRICING_META[key].label}
+                                    {PRICING_META[key].label}
                                   </option>
                                 )
                               )}
