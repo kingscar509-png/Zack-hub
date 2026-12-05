@@ -30,6 +30,7 @@ export function SponsoredAdminPanel() {
   const [items, setItems] = useState<SponsoredSite[]>([]);
   const [draft, setDraft] = useState<SponsorDraft>(emptyDraft);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [selectedSponsorId, setSelectedSponsorId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -54,6 +55,7 @@ export function SponsoredAdminPanel() {
     setDraft((prev) => ({ ...prev, contacts: { ...prev.contacts, [key]: value } }));
 
   const startEdit = (site: SponsoredSite) => {
+    setSelectedSponsorId(site.id);
     setEditingId(site.id);
     setPaymentConfirmed(false);
     setDraft({
@@ -63,7 +65,7 @@ export function SponsoredAdminPanel() {
     setFeedback(null);
   };
 
-  const cancelEdit = () => { setEditingId(null); setDraft(emptyDraft()); setPaymentConfirmed(false); };
+  const cancelEdit = () => { setSelectedSponsorId(null); setEditingId(null); setDraft(emptyDraft()); setPaymentConfirmed(false); };
 
   const save = async () => {
     if (!draft.name.trim() || !/^https?:\/\//i.test(draft.url.trim())) {
@@ -151,60 +153,87 @@ export function SponsoredAdminPanel() {
     { key: 'other', label: 'Autre lien de contact', placeholder: 'https://...' },
   ];
 
+  const selectedSponsor = items.find((item) => item.id === selectedSponsorId);
+  const isCreating = selectedSponsorId === 'new';
+  const showEditor = isCreating || editingId !== null;
+
   return (
-    <section className="rounded-2xl border border-[#FF6B35]/25 bg-white dark:bg-[#191919] p-5 sm:p-6 space-y-5">
+    <section className="rounded-2xl border border-[#579FFF]/25 bg-white dark:bg-[#191919] p-5 sm:p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-semibold">Sites sponsorisés</h2>
-          <p className="mt-1 text-xs text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60">Paiements, publication et renouvellements manuels · durée de 30 jours</p>
+          <h2 className="font-display text-xl font-semibold">Visibilité payante</h2>
+          <p className="mt-1 text-xs text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60">Chaque sponsor dispose maintenant de sa propre fiche de gestion.</p>
         </div>
-        <button type="button" onClick={cancelEdit} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border text-sm hover:border-[#FF6B35]">
-          <Plus className="w-4 h-4" /> Nouvelle fiche
-        </button>
+        {selectedSponsorId && <button type="button" onClick={cancelEdit} className="rounded-lg border px-3 py-2 text-sm">Retour à la liste</button>}
+        {!selectedSponsorId && <button type="button" onClick={() => { setDraft(emptyDraft()); setEditingId(null); setPaymentConfirmed(false); setFeedback(null); setSelectedSponsorId('new'); }} className="inline-flex items-center gap-2 rounded-lg bg-[#579FFF] px-3 py-2 text-sm font-semibold text-white"><Plus className="h-4 w-4" /> Nouvelle fiche</button>}
       </div>
 
-      {feedback && <p role="status" className="rounded-lg bg-[#FF6B35]/10 border border-[#FF6B35]/20 p-3 text-sm">{feedback}</p>}
-      {feedback && /permission|insufficient/i.test(feedback) && <div className="flex flex-wrap gap-2"><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(FIRESTORE_RULES_TEXT); setRulesCopied(true); } catch { setRulesCopied(false); } }} className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white">{rulesCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}{rulesCopied ? 'Règles copiées' : 'Copier les règles Firebase'}</button><a href={FIREBASE_CONSOLE_RULES_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold">Ouvrir les règles Firebase <ExternalLink className="w-3.5 h-3.5" /></a></div>}
+      {feedback && <p role="status" className="rounded-lg border border-[#579FFF]/20 bg-[#579FFF]/10 p-3 text-sm">{feedback}</p>}
+      {feedback && /permission|insufficient/i.test(feedback) && <div className="flex flex-wrap gap-2"><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(FIRESTORE_RULES_TEXT); setRulesCopied(true); } catch { setRulesCopied(false); } }} className="inline-flex items-center gap-1.5 rounded-lg bg-[#579FFF] px-3 py-2 text-xs font-semibold text-white">{rulesCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}{rulesCopied ? 'Règles copiées' : 'Copier les règles Firebase'}</button><a href={FIREBASE_CONSOLE_RULES_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold">Ouvrir les règles Firebase <ExternalLink className="h-3.5 w-3.5" /></a></div>}
 
-      <div className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-4 space-y-4">
-        <h3 className="font-semibold text-sm">{editingId ? 'Modifier le sponsor' : 'Ajouter un sponsor'}</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="text-xs space-y-1"><span>Nom du projet / site *</span><input className={fieldClass} value={draft.name} onChange={(e) => updateDraft({ name: e.target.value })} /></label>
-          <label className="text-xs space-y-1"><span>URL de destination *</span><input className={fieldClass} value={draft.url} onChange={(e) => updateDraft({ url: e.target.value })} placeholder="https://..." /></label>
-          <label className="text-xs space-y-1"><span>Catégorie</span><input className={fieldClass} value={draft.category} onChange={(e) => updateDraft({ category: e.target.value })} /></label>
-          <label className="text-xs space-y-1"><span>URL du logo / visuel (facultatif)</span><input className={fieldClass} value={draft.image_url} onChange={(e) => updateDraft({ image_url: e.target.value })} placeholder="https://..." /></label>
-        </div>
-        <label className="block text-xs space-y-1"><span>Description</span><textarea className={fieldClass} rows={3} value={draft.description} onChange={(e) => updateDraft({ description: e.target.value })} /></label>
-        <label className="block text-xs space-y-1"><span>Forfait</span><select className={fieldClass} value={draft.plan} onChange={(e) => updateDraft({ plan: e.target.value as SponsorPlan })}>{(Object.keys(SPONSOR_PLANS) as SponsorPlan[]).map((key) => <option key={key} value={key}>{SPONSOR_PLANS[key].label} — {SPONSOR_PLANS[key].price} HTG / 30 jours</option>)}</select></label>
-        <div className="space-y-2">
-          <h4 className="text-xs font-semibold">Contacts publics du propriétaire (facultatifs)</h4>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {contactFields.map((field) => <label key={field.key} className="text-xs space-y-1"><span>{field.label}</span><input className={fieldClass} value={draft.contacts[field.key]} onChange={(e) => updateContact(field.key, e.target.value)} placeholder={field.placeholder} /></label>)}
+      {loading ? <p className="py-8 text-center text-sm">Chargement des sponsors...</p> : null}
+
+      {!loading && !selectedSponsorId && (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="rounded-xl bg-[#579FFF]/[0.08] p-3"><p className="text-xs opacity-65">Total sponsors</p><p className="mt-1 text-xl font-bold">{items.length}</p></div>
+            <div className="rounded-xl bg-[#579FFF]/[0.08] p-3"><p className="text-xs opacity-65">Actifs</p><p className="mt-1 text-xl font-bold">{items.filter((item) => item.status === 'active').length}</p></div>
+            <div className="rounded-xl bg-[#579FFF]/[0.08] p-3 col-span-2 sm:col-span-1"><p className="text-xs opacity-65">Expirés</p><p className="mt-1 text-xl font-bold">{items.filter((item) => item.status !== 'active').length}</p></div>
           </div>
-          <p className="text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Ne renseigne que les coordonnées que le propriétaire accepte de rendre publiques.</p>
+          {items.length === 0 ? <div className="rounded-xl border border-dashed p-8 text-center text-sm opacity-65">Aucun sponsor enregistré. Crée une première fiche pour commencer.</div> : items.map((site) => (
+            <article key={site.id} className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-4">
+              <div className="min-w-0 flex-1">
+                <h3 className="font-semibold text-sm">{site.name}</h3>
+                <p className="mt-1 text-xs opacity-65">{SPONSOR_PLANS[site.plan].label} · {SPONSOR_PLANS[site.plan].price} HTG / 30 jours</p>
+                <p className="mt-1 text-xs opacity-55">{site.status === 'active' ? 'Actif' : 'Expiré'} · Expiration : {site.expires_at.toLocaleDateString('fr-FR')}</p>
+              </div>
+              <button type="button" onClick={() => setSelectedSponsorId(site.id)} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#579FFF] px-4 py-2.5 text-xs font-semibold text-white">Ouvrir la fiche <ExternalLink className="h-3.5 w-3.5" /></button>
+            </article>
+          ))}
         </div>
-        {!editingId && <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={paymentConfirmed} onChange={(e) => setPaymentConfirmed(e.target.checked)} className="mt-0.5" /><span>J’ai reçu le paiement et vérifié le site. La fiche sera publiée dès l’enregistrement.</span></label>}
-        <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={() => void save()} className="inline-flex items-center gap-2 rounded-lg bg-[#FF6B35] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"><Save className="w-4 h-4" />{busy ? 'Enregistrement...' : 'Enregistrer la fiche'}</button>
-          {editingId && <button type="button" onClick={cancelEdit} className="rounded-lg border px-4 py-2 text-sm">Annuler</button>}
-        </div>
-      </div>
+      )}
 
-      <div className="space-y-3">
-        {loading ? <p className="text-sm">Chargement des sponsors...</p> : items.length === 0 ? <p className="text-sm text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60">Aucun sponsor enregistré pour le moment.</p> : items.map((site) => (
-          <article key={site.id} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-4 space-y-3">
+      {!loading && selectedSponsorId && !showEditor && selectedSponsor && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-[#579FFF]/25 bg-[#579FFF]/[0.05] p-5 space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0"><h3 className="font-semibold text-sm">{site.name}</h3><p className="text-xs mt-1">{SPONSOR_PLANS[site.plan].label} · {SPONSOR_PLANS[site.plan].price} HTG · {site.status === 'active' ? 'Actif' : 'Expiré'}</p><p className="text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Expire le {site.expires_at.toLocaleDateString('fr-FR')}</p></div>
-              <a href={site.url} target="_blank" rel="noopener noreferrer" className="text-xs text-[#FF6B35] inline-flex items-center gap-1"><ExternalLink className="w-3 h-3" /> Vérifier le site</a>
+              <div><p className="text-xs font-semibold uppercase tracking-wide text-[#579FFF]">Fiche sponsor individuelle</p><h3 className="mt-1 text-xl font-bold">{selectedSponsor.name}</h3><p className="mt-1 text-xs opacity-65">{selectedSponsor.category}</p></div>
+              <span className={`rounded-full px-3 py-1 text-xs font-semibold ${selectedSponsor.status === 'active' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}`}>{selectedSponsor.status === 'active' ? 'Actif' : 'Expiré'}</span>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={busy} onClick={() => startEdit(site)} className="rounded-lg border px-3 py-1.5 text-xs">Modifier</button>
-              <button type="button" disabled={busy} onClick={() => void renew(site)} className="rounded-lg border border-[#FF6B35]/30 px-3 py-1.5 text-xs text-[#FF6B35]"><RefreshCw className="inline w-3 h-3 mr-1" />Renouveler 30 jours</button>
-              <select aria-label={`Changer le forfait de ${site.name}`} disabled={busy} value={site.plan} onChange={(e) => void changePlan(site, e.target.value as SponsorPlan)} className="rounded-lg border bg-transparent px-2 py-1.5 text-xs">{(Object.keys(SPONSOR_PLANS) as SponsorPlan[]).map((key) => <option key={key} value={key} disabled={site.status === 'active' && SPONSOR_PLANS[key].price < SPONSOR_PLANS[site.plan].price}>{SPONSOR_PLANS[key].label} — {SPONSOR_PLANS[key].price} HTG</option>)}</select>
-            </div>
-          </article>
-        ))}
-      </div>
+            <p className="text-sm leading-relaxed">{selectedSponsor.description || 'Aucune description renseignée.'}</p>
+            <a href={selectedSponsor.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-medium text-[#579FFF] break-all">Visiter le site <ExternalLink className="h-4 w-4 shrink-0" /></a>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-xl border p-4"><p className="text-xs opacity-60">Forfait</p><p className="mt-1 font-semibold">{SPONSOR_PLANS[selectedSponsor.plan].label}</p><p className="text-xs opacity-60">{SPONSOR_PLANS[selectedSponsor.plan].price} HTG / 30 jours</p></div>
+            <div className="rounded-xl border p-4"><p className="text-xs opacity-60">Période</p><p className="mt-1 text-sm font-semibold">Début : {selectedSponsor.starts_at.toLocaleDateString('fr-FR')}</p><p className="text-sm">Fin : {selectedSponsor.expires_at.toLocaleDateString('fr-FR')}</p></div>
+          </div>
+          <div className="rounded-xl border p-4 space-y-2"><h4 className="text-sm font-semibold">Coordonnées publiques du propriétaire</h4>{contactFields.map((field) => selectedSponsor.contacts?.[field.key] ? <p key={field.key} className="text-xs"><span className="font-medium">{field.label} :</span> {selectedSponsor.contacts[field.key]}</p> : null)}{!contactFields.some((field) => selectedSponsor.contacts?.[field.key]) && <p className="text-xs opacity-60">Aucun contact renseigné.</p>}</div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={() => startEdit(selectedSponsor)} className="rounded-lg bg-[#579FFF] px-4 py-2.5 text-sm font-semibold text-white">Modifier cette fiche</button>
+            <button type="button" disabled={busy} onClick={() => void renew(selectedSponsor)} className="inline-flex items-center gap-2 rounded-lg border border-[#579FFF]/40 px-4 py-2.5 text-sm font-semibold text-[#579FFF]"><RefreshCw className="h-4 w-4" /> Renouveler 30 jours</button>
+            <label className="flex items-center gap-2 rounded-lg border px-3 py-2 text-xs">Changer le forfait<select disabled={busy} value={selectedSponsor.plan} onChange={(e) => void changePlan(selectedSponsor, e.target.value as SponsorPlan)} className="max-w-[170px] bg-transparent text-xs">{(Object.keys(SPONSOR_PLANS) as SponsorPlan[]).map((key) => <option key={key} value={key} disabled={selectedSponsor.status === 'active' && SPONSOR_PLANS[key].price < SPONSOR_PLANS[selectedSponsor.plan].price}>{SPONSOR_PLANS[key].label}</option>)}</select></label>
+          </div>
+        </div>
+      )}
+
+      {!loading && selectedSponsorId && !showEditor && !selectedSponsor && <p className="text-sm">Cette fiche sponsor n’existe plus. Retourne à la liste pour actualiser.</p>}
+
+      {!loading && showEditor && (
+        <div className="rounded-2xl border border-[#579FFF]/25 p-4 sm:p-5 space-y-4">
+          <div><p className="text-xs font-semibold uppercase tracking-wide text-[#579FFF]">{isCreating ? 'Nouvelle fiche' : 'Modification'}</p><h3 className="mt-1 text-lg font-semibold">{isCreating ? 'Ajouter un sponsor' : 'Modifier la fiche de ce sponsor'}</h3></div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="space-y-1 text-xs"><span>Nom du projet / site *</span><input className={fieldClass} value={draft.name} onChange={(e) => updateDraft({ name: e.target.value })} /></label>
+            <label className="space-y-1 text-xs"><span>URL de destination *</span><input className={fieldClass} value={draft.url} onChange={(e) => updateDraft({ url: e.target.value })} placeholder="https://..." /></label>
+            <label className="space-y-1 text-xs"><span>Catégorie</span><input className={fieldClass} value={draft.category} onChange={(e) => updateDraft({ category: e.target.value })} /></label>
+            <label className="space-y-1 text-xs"><span>URL du logo / visuel</span><input className={fieldClass} value={draft.image_url} onChange={(e) => updateDraft({ image_url: e.target.value })} placeholder="https://..." /></label>
+          </div>
+          <label className="block space-y-1 text-xs"><span>Description</span><textarea className={fieldClass} rows={3} value={draft.description} onChange={(e) => updateDraft({ description: e.target.value })} /></label>
+          <label className="block space-y-1 text-xs"><span>Forfait</span><select className={fieldClass} value={draft.plan} onChange={(e) => updateDraft({ plan: e.target.value as SponsorPlan })}>{(Object.keys(SPONSOR_PLANS) as SponsorPlan[]).map((key) => <option key={key} value={key}>{SPONSOR_PLANS[key].label} — {SPONSOR_PLANS[key].price} HTG / 30 jours</option>)}</select></label>
+          <div className="space-y-2"><h4 className="text-xs font-semibold">Contacts publics du propriétaire</h4><div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{contactFields.map((field) => <label key={field.key} className="space-y-1 text-xs"><span>{field.label}</span><input className={fieldClass} value={draft.contacts[field.key]} onChange={(e) => updateContact(field.key, e.target.value)} placeholder={field.placeholder} /></label>)}</div><p className="text-[11px] opacity-60">Ne renseigne que les coordonnées que le propriétaire accepte de rendre publiques.</p></div>
+          {isCreating && <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={paymentConfirmed} onChange={(e) => setPaymentConfirmed(e.target.checked)} className="mt-0.5" /><span>J’ai reçu le paiement et vérifié le site. La fiche sera publiée dès l’enregistrement.</span></label>}
+          <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={() => void save()} className="inline-flex items-center gap-2 rounded-lg bg-[#579FFF] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"><Save className="h-4 w-4" />{busy ? 'Enregistrement...' : 'Enregistrer cette fiche'}</button><button type="button" onClick={() => { if (editingId) { setEditingId(null); setDraft(emptyDraft()); setPaymentConfirmed(false); } else cancelEdit(); }} className="rounded-lg border px-4 py-2.5 text-sm">Annuler</button></div>
+        </div>
+      )}
     </section>
   );
 }
