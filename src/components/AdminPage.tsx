@@ -154,6 +154,7 @@ export function AdminPage({
 
   const [rulesCopied, setRulesCopied] = useState(false);
   const [adminSection, setAdminSection] = useState('overview');
+  const [selectedAdminSiteId, setSelectedAdminSiteId] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const migratedForUidRef = useRef<string | null>(null);
 
@@ -259,6 +260,7 @@ export function AdminPage({
     ]);
     setTagsDraft((prev) => ({ ...prev, [tempId]: '' }));
     setExpandedSiteIds((prev) => [...prev, tempId]);
+    setSelectedAdminSiteId(tempId);
   };
 
   const handleUpdateSite = (id: string, patch: Partial<HubSite>) => {
@@ -284,6 +286,7 @@ export function AdminPage({
   };
 
   const handleDeleteSite = (id: string) => {
+    if (selectedAdminSiteId === id) setSelectedAdminSiteId(null);
     setSites((prev) =>
       prev
         .filter((item) => item.id !== id)
@@ -349,6 +352,7 @@ export function AdminPage({
   };
 
   const filteredAdminSites = sites.filter((site) => {
+    if (selectedAdminSiteId) return site.id === selectedAdminSiteId;
     const query = siteSearchQuery.trim().toLowerCase();
     if (!query) return true;
     return [site.name, site.url, site.category, site.description_short, site.description_long, ...(site.tags || [])]
@@ -889,6 +893,11 @@ export function AdminPage({
                   </div>
                 ) : (
                   <div className="space-y-3">
+                    {selectedAdminSiteId && (
+                      <button type="button" onClick={() => setSelectedAdminSiteId(null)} className="inline-flex items-center gap-2 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 px-3.5 py-2 text-sm font-medium hover:border-[#579FFF] hover:text-[#579FFF]">
+                        <ArrowLeft className="h-4 w-4" /> Retour à la liste des sites
+                      </button>
+                    )}
                     <div className="relative">
                       <Search className="w-4 h-4 text-[#1F1F1F]/45 dark:text-[#E5E5E5]/45 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                       <input type="search" value={siteSearchQuery} onChange={(e) => setSiteSearchQuery(e.target.value)} placeholder="Rechercher un site par nom, catégorie ou mot-clé..." aria-label="Rechercher dans les sites de l’administration" className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm focus:outline-none focus:border-[#FF6B35]" />
@@ -901,10 +910,10 @@ export function AdminPage({
                         key={site.id}
                         className="rounded-xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-[#FAFAF8] dark:bg-[#121212] p-4 sm:p-5 space-y-3.5"
                       >
-                        <button type="button" onClick={() => setExpandedSiteIds((prev) => prev.includes(site.id) ? prev.filter((id) => id !== site.id) : [...prev, site.id])} aria-expanded={expandedSiteIds.includes(site.id)} className="w-full flex items-center gap-3 text-left">
+                        <button type="button" onClick={() => { setSelectedAdminSiteId(site.id); setExpandedSiteIds((prev) => prev.includes(site.id) ? prev : [...prev, site.id]); }} aria-expanded={expandedSiteIds.includes(site.id)} className="w-full flex items-center gap-3 text-left">
                           <SiteFavicon url={site.url} name={site.name} size="sm" />
                           <span className="min-w-0 flex-1"><span className="block text-sm font-semibold truncate">{site.name}</span><span className="block mt-0.5 text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 truncate">{site.category}</span></span>
-                          <span className="text-xs font-medium text-[#FF6B35]">{expandedSiteIds.includes(site.id) ? 'Fermer' : 'Modifier'}</span>
+                          <span className="text-xs font-medium text-[#FF6B35]">Ouvrir la fiche</span>
                         </button>
                         {expandedSiteIds.includes(site.id) && (
                           <div className="space-y-3.5 pt-3 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
