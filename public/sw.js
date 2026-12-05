@@ -1,5 +1,11 @@
-const CACHE_NAME = 'zack-hub-shell-v1';
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/zack-icon.svg'];
+const CACHE_NAME = 'sitocarre-shell-v2';
+const APP_SHELL = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/sitocarre-mark.svg',
+  '/sitocarre-pwa.svg'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -13,7 +19,11 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((key) => key.startsWith('zack-hub-') && key !== CACHE_NAME)
+        keys
+          .filter((key) =>
+            key !== CACHE_NAME &&
+            (key.startsWith('zack-hub-') || key.startsWith('sitocarre-shell-'))
+          )
           .map((key) => caches.delete(key))
       ))
       .then(() => self.clients.claim())
@@ -26,7 +36,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // Let Firebase and other dynamic API requests always use the network.
+  // Firebase and other dynamic API requests always use the network.
   if (url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {
