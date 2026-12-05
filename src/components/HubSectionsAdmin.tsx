@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy, ExternalLink, Save } from 'lucide-react';
+import { Check, Copy, ExternalLink } from 'lucide-react';
 import { FIREBASE_CONSOLE_RULES_URL, fetchHubSectionsForAdmin, saveHubSections } from '../lib/firebase';
 import { FIRESTORE_RULES_TEXT } from '../lib/firestoreRulesText';
 import { DEFAULT_ESSENTIAL_CATEGORIES, FIXED_CATEGORIES, type HubSections, type HubSite } from '../types/hub';
@@ -62,25 +62,6 @@ export function HubSectionsAdmin({ sites }: HubSectionsAdminProps) {
       setRulesCopied(true);
       window.setTimeout(() => setRulesCopied(false), 2000);
     } catch { setRulesCopied(false); }
-  };
-  const handleSave = async () => {
-    setSaving(true);
-    setMessage(null);
-    const validIds = new Set(validSites.map((site) => site.id));
-    const cleanSections: HubSections = {
-      featured_site_id: validIds.has(sections.featured_site_id) ? sections.featured_site_id : '',
-      pepite_site_ids: sections.pepite_site_ids.filter((id) => validIds.has(id)).slice(0, 100),
-      essential_categories: sections.essential_categories.filter((category) => availableCategories.includes(category as typeof availableCategories[number])).slice(0, 22),
-    };
-    try {
-      await saveHubSections(cleanSections);
-      setSections(cleanSections);
-      setHasStoredConfig(true);
-      setDirty(false);
-      setMessage({ type: 'success', text: 'Les sections de la page d’accueil ont été enregistrées.' });
-    } catch (error) {
-      setMessage({ type: 'error', text: error instanceof Error ? error.message : 'Impossible d’enregistrer. Vérifiez les règles Firestore de hub_config/sections.' });
-    } finally { setSaving(false); }
   };
   const selectedFeatured = validSites.some((site) => site.id === sections.featured_site_id) ? sections.featured_site_id : '';
   const savePart = async (part: 'featured' | 'pepites' | 'categories') => {
