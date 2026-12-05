@@ -481,7 +481,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                 )}
               </div>
 
-              <details className="rounded-xl border border-[#579FFF              {/* Référencement permanent : accès direct au formulaire */}
+              {/* Référencement permanent : accès direct au formulaire */}
               <button
                 type="button"
                 onClick={() => {
