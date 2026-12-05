@@ -526,8 +526,9 @@ export function AdminPage({
                     { id: 'requests', label: 'Demandes de référencement', description: 'Examiner et traiter les demandes', icon: ClipboardList },
                     { id: 'sections', label: 'Accueil public', description: 'Organiser les sections et les pépites', icon: Globe },
                     { id: 'sponsors', label: 'Visibilité payante', description: 'Gérer les sponsorisations', icon: Megaphone },
-                    { id: 'profile', label: 'Profil & contacts', description: 'Modifier les informations de contact', icon: UserRound },
-                    { id: 'settings', label: 'Paramètres & sécurité', description: 'Contrôler les réglages', icon: Settings },
+                    { id: 'profile', label: 'Profil', description: 'Identité et présentation de Sitocarré²', icon: UserRound },
+                    { id: 'contacts', label: 'Contacts', description: 'E-mail, WhatsApp et réseaux sociaux', icon: Globe },
+                    { id: 'security', label: 'Sécurité', description: 'Accès administrateur et protections', icon: Settings },
                   ].map((item) => {
                     const Icon = item.icon;
                     return (
@@ -552,7 +553,7 @@ export function AdminPage({
                 </button>
                 <div className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] px-5 py-4">
                   <p className="text-xs font-medium uppercase tracking-wide text-[#579FFF]">Sitocarré² · Administration</p>
-                  <h2 className="mt-1 text-xl font-bold">{({catalog:'Catalogue',requests:'Demandes de référencement',sections:'Accueil public',sponsors:'Visibilité payante',profile:'Profil & contacts',settings:'Paramètres & sécurité'})[adminSection] || 'Gestion'}</h2>
+                  <h2 className="mt-1 text-xl font-bold">{({catalog:'Catalogue',requests:'Demandes de référencement',sections:'Accueil public',sponsors:'Visibilité payante',profile:'Profil',contacts:'Contacts',security:'Sécurité'})[adminSection] || 'Gestion'}</h2>
                   <p className="mt-1 text-xs opacity-60">Espace de gestion dédié · Vos modifications restent disponibles dans cette session.</p>
                 </div>
               </div>
@@ -618,8 +619,8 @@ export function AdminPage({
               <div className="pt-3"><SponsoredAdminPanel /></div>
             </details>}
 
-            {adminSection === 'settings' && <details open className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
-              <summary className="cursor-pointer list-none text-sm font-semibold text-[#FF6B35]">Paramètres de visibilité &amp; sécurité</summary>
+            {adminSection === 'security' && <details open className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
+              <summary className="cursor-pointer list-none text-sm font-semibold text-[#FF6B35]">Sécurité et accès administrateur</summary>
               <div className="pt-3 space-y-4">
                 <section className="rounded-xl border border-[#FF6B35]/20 bg-[#FF6B35]/[0.04] p-4 space-y-3">
                   <h3 className="text-sm font-semibold">Activer les demandes de référencement</h3>
@@ -791,76 +792,6 @@ export function AdminPage({
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 mb-1">
-                    Email de contact (mailto)
-                  </label>
-                  <input
-                    type="email"
-                    value={profile.contact_email}
-                    onChange={(e) =>
-                      setProfile({ ...profile, contact_email: e.target.value })
-                    }
-                    className="w-full px-3.5 py-2 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#FF6B35]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 mb-1">
-                    Numéro WhatsApp (bouton de contact direct)
-                  </label>
-                  <input
-                    type="tel"
-                    value={profile.socials.whatsapp}
-                    onChange={(e) =>
-                      setProfile({
-                        ...profile,
-                        socials: { ...profile.socials, whatsapp: e.target.value },
-                      })
-                    }
-                    placeholder="+509 35190709"
-                    className="w-full px-3.5 py-2 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#FF6B35]"
-                  />
-                  {profile.socials.whatsapp.trim() && (
-                    <p className="mt-1 text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">
-                      Lien généré : {buildWhatsAppUrl(profile.socials.whatsapp)}
-                    </p>
-                  )}
-                </div>
-
-                <div className="pt-3 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 space-y-3">
-                  <h3 className="font-display text-sm font-semibold">
-                    Réseaux sociaux
-                  </h3>
-
-                  {(
-                    [
-                      ['tiktok', 'TikTok URL'],
-                      ['instagram', 'Instagram URL'],
-                      ['twitter', 'X / Twitter URL'],
-                      ['youtube', 'YouTube URL'],
-                      ['github', 'GitHub URL'],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <div key={key}>
-                      <label className="block text-xs text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65 mb-1">
-                        {label}
-                      </label>
-                      <input
-                        type="url"
-                        value={profile.socials[key]}
-                        onChange={(e) =>
-                          setProfile({
-                            ...profile,
-                            socials: { ...profile.socials, [key]: e.target.value },
-                          })
-                        }
-                        placeholder="https://..."
-                        className="w-full px-3.5 py-2 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#FF6B35]"
-                      />
-                    </div>
-                  ))}
-                </div>
               </section>}
               {/* Catalogue management */}
               {adminSection === 'catalog' && <details open className="lg:col-span-7 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
@@ -1172,6 +1103,16 @@ export function AdminPage({
                 </div>
               </details>}
             </div>}
+            {adminSection === 'contacts' && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 space-y-5">
+              <div><h2 className="font-display text-lg font-semibold">Coordonnées et réseaux sociaux</h2><p className="mt-1 text-xs opacity-65">Ces informations sont gérées séparément du profil de présentation.</p></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label className="space-y-1 text-xs"><span>Email de contact public</span><input type="email" value={profile.contact_email} onChange={(e) => setProfile({ ...profile, contact_email: e.target.value })} className="w-full rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] px-3.5 py-2.5 text-sm" /></label>
+                <label className="space-y-1 text-xs"><span>WhatsApp de contact direct</span><input type="tel" value={profile.socials.whatsapp} onChange={(e) => setProfile({ ...profile, socials: { ...profile.socials, whatsapp: e.target.value } })} placeholder="+509..." className="w-full rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] px-3.5 py-2.5 text-sm" />{profile.socials.whatsapp.trim() && <span className="block opacity-60">Lien : {buildWhatsAppUrl(profile.socials.whatsapp)}</span>}</label>
+              </div>
+              <div className="border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 pt-4 space-y-3"><h3 className="text-sm font-semibold">Réseaux sociaux</h3>
+                {([['tiktok','TikTok'],['instagram','Instagram'],['twitter','X / Twitter'],['youtube','YouTube'],['github','GitHub']] as const).map(([key,label]) => <label key={key} className="block space-y-1 text-xs"><span>{label}</span><input type="url" value={profile.socials[key]} onChange={(e) => setProfile({ ...profile, socials: { ...profile.socials, [key]: e.target.value } })} placeholder="https://..." className="w-full rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] px-3.5 py-2.5 text-sm" /></label>)}
+              </div>
+            </section>}
           </div>
         )}
       </main>
