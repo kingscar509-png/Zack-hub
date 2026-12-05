@@ -724,7 +724,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
         {isSearching && <section id="catalogue" className="space-y-4">
           <div className="flex items-baseline justify-between px-1">
             <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">
-              'Tous les sites haïtiens'
+              Tous les sites
             </h2>
             <span className="text-xs font-medium text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 tabular-nums">
               {regularSites.length}{' '}
