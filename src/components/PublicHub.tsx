@@ -369,12 +369,6 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
             aria-label="Navigation principale"
             className="hidden md:flex items-center gap-6 text-sm font-medium text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70"
           >
-            <a
-              href="#identite"
-              className="hover:text-[#579FFF] transition-colors whitespace-nowrap shrink-0"
-            >
-              Profil
-            </a>
             {pinnedSites.length > 0 && (
               <a
                 href="#a-la-une"
@@ -483,7 +477,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                       className="w-4 h-4 text-[#579FFF] shrink-0"
                       aria-hidden="true"
                     />
-                    <span>WhatsApp · {whatsappNumber}</span>
+                    <span>Contacter sur WhatsApp</span>
                   </a>
                 )}
               </div>
@@ -503,7 +497,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                       {(Object.keys(SPONSOR_PLANS) as (keyof typeof SPONSOR_PLANS)[]).map((key) => <div key={key} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-4"><h3 className="text-sm font-semibold">{SPONSOR_PLANS[key].label}</h3><p className="mt-1 text-lg font-bold text-[#579FFF]">{SPONSOR_PLANS[key].price} HTG <span className="text-[10px] font-normal text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">/ 30 jours</span></p><ul className="mt-2 space-y-1 text-[11px] text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65">{SPONSOR_PLANS[key].benefits.map((benefit) => <li key={benefit}>• {benefit}</li>)}</ul></div>)}
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 pt-4">
-                      <p className="text-xs leading-relaxed text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 max-w-xl">L’inscription est permanente après acceptation et paiement unique. Zack évalue votre site et vous contacte pour le tarif et les modalités de paiement. Les forfaits ci-dessus concernent uniquement la visibilité supplémentaire et ne sont pas obligatoires pour rester référencé.</p>
+                      <p className="text-xs leading-relaxed text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 max-w-xl">L’inscription est permanente après acceptation et paiement unique. Sitocarré évalue votre site et vous contacte pour le tarif et les modalités de paiement. Les forfaits ci-dessus concernent uniquement la visibilité supplémentaire et ne sont pas obligatoires pour rester référencé.</p>
                       <button type="button" onClick={onNavigateSubmission} className="inline-flex items-center gap-2 rounded-xl bg-[#579FFF] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#438BE8]"><Send className="w-4 h-4" /> Faire référencer mon site</button>
                     </div>
                   </section>
