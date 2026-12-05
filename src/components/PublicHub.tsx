@@ -238,8 +238,6 @@ export function PublicHub({
       if (!q) return true;
       const haystack = [
         site.name,
-        site.description_short,
-        site.description_long,
         site.category,
         ...(site.tags || []),
       ]
@@ -254,7 +252,7 @@ export function PublicHub({
     return visibleSponsors.filter((site) => {
       if (selectedCategory !== 'all' && site.category !== selectedCategory) return false;
       if (!q) return true;
-      return [site.name, site.description, site.category].join(' ').toLowerCase().includes(q);
+      return [site.name, site.category].join(' ').toLowerCase().includes(q);
     });
   }, [visibleSponsors, searchQuery, selectedCategory]);
 
