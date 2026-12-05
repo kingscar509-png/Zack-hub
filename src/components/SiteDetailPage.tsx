@@ -94,7 +94,7 @@ export function SiteDetailPage({
             <h1 className="font-display text-2xl font-bold">
               {error ? 'Erreur de chargement' : 'Site introuvable'}
             </h1>
-            <p className="text-sm text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70">
+            <p className="text-sm text-[#64748B] dark:text-[#CBD5E1]">
               {error || 'Ce site n’existe plus ou l’identifiant est incorrect.'}
             </p>
             <button
@@ -112,7 +112,7 @@ export function SiteDetailPage({
               <div className="flex items-start gap-4 min-w-0">
                 <SiteFavicon url={site.url} name={site.name} size="lg" />
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
                     <span>{site.category}</span>
                     <span aria-hidden="true">·</span>
                     <span className="truncate">{extractDomainLabel(site.url)}</span>
@@ -130,7 +130,7 @@ export function SiteDetailPage({
                         <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1 font-medium text-[#579FFF]">
                           <Sparkles className="w-3 h-3" aria-hidden="true" />
-                          Projet de Zack
+                          Projet de Sitocarré
                         </span>
                       </>
                     )}
@@ -181,13 +181,13 @@ export function SiteDetailPage({
                 <h2 className="text-sm font-semibold tracking-tight">Contacter le propriétaire</h2>
                 <div className="flex flex-wrap gap-2">
                   {site.owner_contacts.whatsapp.trim() && <a href={buildWhatsAppUrl(site.owner_contacts.whatsapp)} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#1F2937]/15 dark:border-white/15 bg-transparent px-4 py-2.5 text-xs font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:text-[#579FFF]">WhatsApp</a>}
-                  {site.owner_contacts.email.trim() && <a href={`mailto:${site.owner_contacts.email.trim()}`} className="rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 px-3 py-2 text-xs font-medium hover:border-[#579FFF] hover:text-[#579FFF]">Email</a>}
-                  {site.owner_contacts.website.trim() && <a href={sanitizeHref(site.owner_contacts.website)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 px-3 py-2 text-xs font-medium hover:border-[#579FFF] hover:text-[#579FFF]">Site du propriétaire</a>}
-                  {site.owner_contacts.facebook.trim() && <a href={sanitizeHref(site.owner_contacts.facebook)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 px-3 py-2 text-xs font-medium hover:border-[#579FFF] hover:text-[#579FFF]">Facebook</a>}
-                  {site.owner_contacts.instagram.trim() && <a href={sanitizeHref(site.owner_contacts.instagram)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 px-3 py-2 text-xs font-medium hover:border-[#579FFF] hover:text-[#579FFF]">Instagram</a>}
-                  {site.owner_contacts.tiktok.trim() && <a href={sanitizeHref(site.owner_contacts.tiktok)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 px-3 py-2 text-xs font-medium hover:border-[#579FFF] hover:text-[#579FFF]">TikTok</a>}
-                  {site.owner_contacts.telegram.trim() && <a href={sanitizeHref(site.owner_contacts.telegram.startsWith('https://') ? site.owner_contacts.telegram : `https://t.me/${site.owner_contacts.telegram.replace(/^@/, '')}`)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 px-3 py-2 text-xs font-medium hover:border-[#579FFF] hover:text-[#579FFF]">Telegram</a>}
-                  {site.owner_contacts.other.trim() && <a href={sanitizeHref(site.owner_contacts.other)} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 px-3 py-2 text-xs font-medium hover:border-[#579FFF] hover:text-[#579FFF]">Autre contact</a>}
+                  {site.owner_contacts.email.trim() && <a href={`mailto:${site.owner_contacts.email.trim()}`} className="rounded-xl border border-[#1F2937]/15 dark:border-white/15 bg-transparent px-4 py-2.5 text-xs font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:text-[#579FFF]">Email</a>}
+                  {site.owner_contacts.website.trim() && <a href={sanitizeHref(site.owner_contacts.website)} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#1F2937]/15 dark:border-white/15 bg-transparent px-4 py-2.5 text-xs font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:text-[#579FFF]">Site du propriétaire</a>}
+                  {site.owner_contacts.facebook.trim() && <a href={sanitizeHref(site.owner_contacts.facebook)} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#1F2937]/15 dark:border-white/15 bg-transparent px-4 py-2.5 text-xs font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:text-[#579FFF]">Facebook</a>}
+                  {site.owner_contacts.instagram.trim() && <a href={sanitizeHref(site.owner_contacts.instagram)} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#1F2937]/15 dark:border-white/15 bg-transparent px-4 py-2.5 text-xs font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:text-[#579FFF]">Instagram</a>}
+                  {site.owner_contacts.tiktok.trim() && <a href={sanitizeHref(site.owner_contacts.tiktok)} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#1F2937]/15 dark:border-white/15 bg-transparent px-4 py-2.5 text-xs font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:text-[#579FFF]">TikTok</a>}
+                  {site.owner_contacts.telegram.trim() && <a href={sanitizeHref(site.owner_contacts.telegram.startsWith('https://') ? site.owner_contacts.telegram : `https://t.me/${site.owner_contacts.telegram.replace(/^@/, '')}`)} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#1F2937]/15 dark:border-white/15 bg-transparent px-4 py-2.5 text-xs font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:text-[#579FFF]">Telegram</a>}
+                  {site.owner_contacts.other.trim() && <a href={sanitizeHref(site.owner_contacts.other)} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-[#1F2937]/15 dark:border-white/15 bg-transparent px-4 py-2.5 text-xs font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:text-[#579FFF]">Autre contact</a>}
                 </div>
               </section>
             )}
