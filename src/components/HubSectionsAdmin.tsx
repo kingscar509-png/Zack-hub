@@ -13,6 +13,7 @@ function fallbackSections(sites: HubSite[]): HubSections {
 
 export function HubSectionsAdmin({ sites }: HubSectionsAdminProps) {
   const [sections, setSections] = useState<HubSections>(() => fallbackSections(sites));
+  const [persistedSections, setPersistedSections] = useState<HubSections>(() => fallbackSections(sites));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [hasStoredConfig, setHasStoredConfig] = useState(false);
@@ -25,18 +26,21 @@ export function HubSectionsAdmin({ sites }: HubSectionsAdminProps) {
     fetchHubSectionsForAdmin().then((config) => {
       if (!active) return;
       setHasStoredConfig(Boolean(config));
-      setSections(config ?? fallbackSections(sites));
+      const initialConfig = config ?? fallbackSections(sites);
+      setSections(initialConfig);
+      setPersistedSections(initialConfig);
     }).catch((error) => {
       if (!active) return;
       setHasStoredConfig(false);
       setSections(fallbackSections(sites));
+      setPersistedSections(fallbackSections(sites));
       setMessage({ type: 'error', text: error instanceof Error ? error.message : 'Impossible de lire la configuration des sections.' });
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
 
   useEffect(() => {
-    if (!hasStoredConfig && !dirty) setSections(fallbackSections(sites));
+    if (!hasStoredConfig && !dirty) { setSections(fallbackSections(sites)); setPersistedSections(fallbackSections(sites)); }
   }, [sites, hasStoredConfig, dirty]);
 
   const availableCategories = FIXED_CATEGORIES.filter((category) => category !== 'Autre' && category !== 'Mes projets');
@@ -69,13 +73,14 @@ export function HubSectionsAdmin({ sites }: HubSectionsAdminProps) {
     setMessage(null);
     const validIds = new Set(validSites.map((site) => site.id));
     const nextConfig: HubSections = {
-      featured_site_id: part === 'featured' ? (validIds.has(sections.featured_site_id) ? sections.featured_site_id : '') : sections.featured_site_id,
-      pepite_site_ids: part === 'pepites' ? sections.pepite_site_ids.filter((id) => validIds.has(id)).slice(0, 100) : sections.pepite_site_ids,
-      essential_categories: part === 'categories' ? sections.essential_categories.filter((category) => availableCategories.includes(category as typeof availableCategories[number])).slice(0, 22) : sections.essential_categories,
+      featured_site_id: part === 'featured' ? (validIds.has(sections.featured_site_id) ? sections.featured_site_id : '') : persistedSections.featured_site_id,
+      pepite_site_ids: part === 'pepites' ? sections.pepite_site_ids.filter((id) => validIds.has(id)).slice(0, 100) : persistedSections.pepite_site_ids,
+      essential_categories: part === 'categories' ? sections.essential_categories.filter((category) => availableCategories.includes(category as typeof availableCategories[number])).slice(0, 22) : persistedSections.essential_categories,
     };
     try {
       await saveHubSections(nextConfig);
       setSections(nextConfig);
+      setPersistedSections(nextConfig);
       setHasStoredConfig(true);
       setDirty(false);
       const labels = { featured: 'La pépite à découvrir', pepites: 'Les pépites du web haïtien', categories: 'Les sites essentiels par besoin' };
