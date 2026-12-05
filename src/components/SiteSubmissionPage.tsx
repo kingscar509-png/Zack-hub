@@ -6,6 +6,7 @@ import { FIXED_CATEGORIES, sanitizeHref } from '../types/hub';
 import type { SiteSubmission } from '../types/siteSubmission';
 
 interface SiteSubmissionPageProps {
+  initialTab: 'requests' | 'new';
   onNavigateHome: () => void;
 }
 
@@ -25,7 +26,7 @@ function statusLabel(status: SiteSubmission['status']): string {
   return labels[status];
 }
 
-export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) {
+export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissionPageProps) {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [emailVerified, setEmailVerified] = useState<boolean>(Boolean(auth.currentUser?.emailVerified));
   const [mode, setMode] = useState<'signup' | 'login'>('signup');
@@ -42,7 +43,7 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
   const [tags, setTags] = useState('');
   const [contacts, setContacts] = useState(initialContacts);
   const [items, setItems] = useState<SiteSubmission[]>([]);
-  const [activeTab, setActiveTab] = useState<'requests' | 'sites' | 'new'>('requests');
+  const [activeTab, setActiveTab] = useState<'requests' | 'sites' | 'new'>(initialTab);
   const [paymentRefs, setPaymentRefs] = useState<Record<string, string>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
