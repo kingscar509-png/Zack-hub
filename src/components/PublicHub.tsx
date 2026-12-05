@@ -132,10 +132,31 @@ export function PublicHub({
     isNetworkOrFrameIssue: boolean;
   } | null>(null);
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [browseAll, setBrowseAll] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedPricing, setSelectedPricing] = useState<'all' | SitePricing>('all');
+  const [savedBrowseState] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem('sitocarre-browse-state');
+      return raw ? JSON.parse(raw) as { searchQuery?: string; browseAll?: boolean; selectedCategory?: string; selectedPricing?: 'all' | SitePricing } : {};
+    } catch {
+      return {};
+    }
+  });
+  const [searchQuery, setSearchQuery] = useState(savedBrowseState.searchQuery || '');
+  const [browseAll, setBrowseAll] = useState(Boolean(savedBrowseState.browseAll));
+  const [selectedCategory, setSelectedCategory] = useState<string>(savedBrowseState.selectedCategory || 'all');
+  const [selectedPricing, setSelectedPricing] = useState<'all' | SitePricing>(savedBrowseState.selectedPricing || 'all');
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('sitocarre-browse-state', JSON.stringify({
+        searchQuery,
+        browseAll,
+        selectedCategory,
+        selectedPricing,
+      }));
+    } catch {
+      // Ignore unavailable session storage.
+    }
+  }, [searchQuery, browseAll, selectedCategory, selectedPricing]);
 
   const safePhoto = sanitizeImageSrc(profile.photo_url);
   const initials = (profile.name || 'Z').trim().charAt(0).toUpperCase();
