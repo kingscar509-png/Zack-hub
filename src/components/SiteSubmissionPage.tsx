@@ -6,6 +6,7 @@ import { FIXED_CATEGORIES, sanitizeHref } from '../types/hub';
 import type { SiteSubmission } from '../types/siteSubmission';
 
 interface SiteSubmissionPageProps {
+  initialTab: 'requests' | 'new';
   onNavigateHome: () => void;
 }
 
@@ -25,7 +26,7 @@ function statusLabel(status: SiteSubmission['status']): string {
   return labels[status];
 }
 
-export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) {
+export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissionPageProps) {
   const [user, setUser] = useState<User | null>(auth.currentUser);
   const [emailVerified, setEmailVerified] = useState<boolean>(Boolean(auth.currentUser?.emailVerified));
   const [mode, setMode] = useState<'signup' | 'login'>('signup');
@@ -42,7 +43,7 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
   const [tags, setTags] = useState('');
   const [contacts, setContacts] = useState(initialContacts);
   const [items, setItems] = useState<SiteSubmission[]>([]);
-  const [activeTab, setActiveTab] = useState<'requests' | 'sites' | 'new'>('requests');
+  const [activeTab, setActiveTab] = useState<'requests' | 'sites' | 'new'>(initialTab);
   const [paymentRefs, setPaymentRefs] = useState<Record<string, string>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -160,8 +161,8 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
         <button type="button" onClick={onNavigateHome} className="inline-flex items-center gap-2 text-sm font-medium hover:text-[#579FFF]"><ArrowLeft className="h-4 w-4"/> Retour à Sitocarré²</button>
         <span className="text-sm font-bold">Sitocarré<sup className="text-[#579FFF]">2</sup> <span className="text-[#579FFF]">/ Référencement</span></span>
       </header>
-      <div className="mx-auto grid max-w-5xl gap-5 px-4 pb-12 lg:grid-cols-[0.8fr_1.2fr]">
-        <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 h-fit space-y-4">
+      <div className={`mx-auto grid ${initialTab === 'new' ? 'max-w-5xl lg:grid-cols-[0.8fr_1.2fr]' : 'max-w-3xl'} gap-5 px-4 pb-12`}>
+        {initialTab === 'new' && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 h-fit space-y-4">
           <div className="flex items-center gap-2 text-[#579FFF]"><LockKeyhole className="h-5 w-5"/><h1 className="text-xl font-semibold">Fais connaître ton projet</h1></div>
           <p className="text-sm leading-6 opacity-75">Soumets ton site pour qu’il soit évalué et ajouté au catalogue Sitocarré².</p>
           <div className="rounded-xl border border-[#579FFF]/25 bg-[#579FFF]/[0.07] p-4 text-sm leading-6">
@@ -176,7 +177,7 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
             {['Créer un compte et vérifier votre e-mail','Envoyer les informations du site','Attendre l’évaluation de votre site','Régler les 5,00 $ USD après acceptation','Publication après vérification du paiement'].map((step, i) => <li key={step} className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#579FFF]/10 text-xs font-bold text-[#579FFF]">{i+1}</span><span className="opacity-80">{step}</span></li>)}
           </ol>
           <p className="text-xs opacity-60">Le référencement coûte 5,00 $ USD, en paiement unique. Le paiement sera demandé uniquement après l’acceptation de votre site. Aucun paiement n’est demandé lors de l’envoi de la demande.</p>
-        </section>
+        </section>}
 
         <div className="space-y-5">
           {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-600">{error}</div>}
