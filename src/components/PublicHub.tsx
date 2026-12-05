@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -83,17 +83,17 @@ function SiteCard({ site, onOpen }: { site: HubSite; onOpen: (siteId: string) =>
     <button
       type="button"
       onClick={() => onOpen(site.id)}
-      className="group flex w-full items-center gap-3 text-left rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] px-3.5 py-3 shadow-sm hover:shadow-md hover:border-[#FF6B35] hover:bg-[#FF6B35]/[0.03] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35]"
+      className="group flex w-full items-center gap-3 text-left rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] px-3.5 py-3 shadow-sm hover:shadow-md hover:border-[#579FFF] hover:bg-[#579FFF]/[0.03] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF]"
     >
       <SiteFavicon url={site.url} name={site.name} size="sm" />
       <div className="min-w-0 flex-1">
-        <h3 className="text-sm font-semibold truncate group-hover:text-[#FF6B35] transition-colors">{site.name}</h3>
+        <h3 className="text-sm font-semibold truncate group-hover:text-[#579FFF] transition-colors">{site.name}</h3>
         <div className="mt-1 flex min-w-0 items-center gap-2">
           <p className="min-w-0 truncate text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">{site.category}</p>
           <span className="shrink-0 rounded-md border border-[#64748B]/20 bg-[#64748B]/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-[#475569] dark:text-[#CBD5E1]">{PRICING_META[site.pricing].label}</span>
         </div>
       </div>
-      <ArrowRight className="w-4 h-4 shrink-0 text-[#FF6B35] group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+      <ArrowRight className="w-4 h-4 shrink-0 text-[#579FFF] group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
     </button>
   );
 }
@@ -123,7 +123,6 @@ export function PublicHub({
   }, [sponsoredSites, now]);
   const visibleSponsors = useMemo(() => sponsoredSites.filter((site) => site.expires_at.getTime() > now).sort((a, b) => SPONSOR_PLANS[b.plan].priority - SPONSOR_PLANS[a.plan].priority || a.created_at.getTime() - b.created_at.getTime()), [sponsoredSites, now]);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [sponsorOfferOpen, setSponsorOfferOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
@@ -132,9 +131,31 @@ export function PublicHub({
     isNetworkOrFrameIssue: boolean;
   } | null>(null);
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedPricing, setSelectedPricing] = useState<'all' | SitePricing>('all');
+  const [savedBrowseState] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem('sitocarre-browse-state');
+      return raw ? JSON.parse(raw) as { searchQuery?: string; browseAll?: boolean; selectedCategory?: string; selectedPricing?: 'all' | SitePricing } : {};
+    } catch {
+      return {};
+    }
+  });
+  const [searchQuery, setSearchQuery] = useState(savedBrowseState.searchQuery || '');
+  const [browseAll, setBrowseAll] = useState(Boolean(savedBrowseState.browseAll));
+  const [selectedCategory, setSelectedCategory] = useState<string>(savedBrowseState.selectedCategory || 'all');
+  const [selectedPricing, setSelectedPricing] = useState<'all' | SitePricing>(savedBrowseState.selectedPricing || 'all');
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('sitocarre-browse-state', JSON.stringify({
+        searchQuery,
+        browseAll,
+        selectedCategory,
+        selectedPricing,
+      }));
+    } catch {
+      // Ignore unavailable session storage.
+    }
+  }, [searchQuery, browseAll, selectedCategory, selectedPricing]);
 
   const safePhoto = sanitizeImageSrc(profile.photo_url);
   const initials = (profile.name || 'Z').trim().charAt(0).toUpperCase();
@@ -237,7 +258,7 @@ export function PublicHub({
     });
   }, [visibleSponsors, searchQuery, selectedCategory]);
 
-  const isSearching = Boolean(searchQuery.trim() || selectedCategory !== 'all' || selectedPricing !== 'all');
+  const isSearching = Boolean(browseAll || searchQuery.trim() || selectedCategory !== 'all' || selectedPricing !== 'all');
 
   const pinnedSites = useMemo(
     () => filteredSites.filter((s) => s.pinned),
@@ -251,11 +272,9 @@ export function PublicHub({
     [filteredSites, sections, pinnedSites]
   );
 
-  const featuredSite = !isSearching
-    ? sections
-      ? sites.find((site) => site.id === sections.featured_site_id)
-      : pinnedSites[0]
-    : undefined;
+  const featuredSite = sections
+    ? sites.find((site) => site.id === sections.featured_site_id)
+    : pinnedSites[0];
 
   const regularSites = useMemo(
     () => filteredSites.filter((site) =>
@@ -300,7 +319,7 @@ export function PublicHub({
   ].filter((item) => item.url && item.url.trim().length > 0);
 
   const mailtoHref = profile.contact_email
-    ? `mailto:${profile.contact_email.trim()}?subject=${encodeURIComponent('Contact depuis Zack Hub')}`
+    ? `mailto:${profile.contact_email.trim()}?subject=${encodeURIComponent('Contact depuis Sitocarré²')}`
     : '#';
 
   const whatsappNumber = (profile.socials.whatsapp || '').trim();
@@ -308,34 +327,27 @@ export function PublicHub({
 
 
 function SponsoredCard({ site }: { site: SponsoredSite }) {
-  const plan = SPONSOR_PLANS[site.plan];
-  const contactLinks = [
-    site.contacts.whatsapp ? { label: 'WhatsApp', href: buildWhatsAppUrl(site.contacts.whatsapp), icon: <MessageCircle className="w-3.5 h-3.5" /> } : null,
-    site.contacts.email ? { label: 'Email', href: `mailto:${site.contacts.email}`, icon: <Mail className="w-3.5 h-3.5" /> } : null,
-    site.contacts.website ? { label: 'Site officiel', href: site.contacts.website, icon: <Link2 className="w-3.5 h-3.5" /> } : null,
-    site.contacts.facebook ? { label: 'Facebook', href: site.contacts.facebook, icon: <Facebook className="w-3.5 h-3.5" /> } : null,
-    site.contacts.instagram ? { label: 'Instagram', href: site.contacts.instagram, icon: <Instagram className="w-3.5 h-3.5" /> } : null,
-    site.contacts.tiktok ? { label: 'TikTok', href: site.contacts.tiktok, icon: <TikTokIcon className="w-3.5 h-3.5" /> } : null,
-    site.contacts.telegram ? { label: 'Telegram', href: site.contacts.telegram.startsWith('https://') ? site.contacts.telegram : `https://t.me/${site.contacts.telegram.replace(/^@/, '')}`, icon: <Send className="w-3.5 h-3.5" /> } : null,
-    site.contacts.other ? { label: 'Autre contact', href: site.contacts.other, icon: <Link2 className="w-3.5 h-3.5" /> } : null,
-  ].filter((item): item is { label: string; href: string; icon: ReactElement } => Boolean(item));
   return (
-    <article className="rounded-2xl border border-[#FF6B35]/25 bg-white dark:bg-[#191919] p-4 sm:p-5 space-y-3 shadow-sm">
-      <div className="flex items-start gap-3">
-        {site.image_url ? <img src={sanitizeImageSrc(site.image_url)} alt="" className="w-12 h-12 rounded-xl object-cover border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10" /> : <SiteFavicon url={site.url} name={site.name} size="sm" />}
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] font-bold uppercase tracking-wide text-[#FF6B35]">Sponsorisé</span>
-            <span className="text-[10px] rounded-full bg-[#FF6B35]/10 px-2 py-0.5 font-semibold">{plan.label}</span>
-          </div>
-          <h3 className="mt-1 text-sm font-semibold truncate">{site.name}</h3>
-          <p className="text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">{site.category}</p>
+    <a
+      href={sanitizeHref(site.url)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group flex w-full items-center gap-3 rounded-xl border border-[#1F2937]/10 dark:border-white/10 bg-white dark:bg-[#191919] px-3.5 py-3 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#579FFF]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF]"
+    >
+      {site.image_url ? (
+        <img src={sanitizeImageSrc(site.image_url)} alt="" className="h-10 w-10 shrink-0 rounded-xl object-cover border border-[#1F1F1F]/10 dark:border-white/10" />
+      ) : (
+        <SiteFavicon url={site.url} name={site.name} size="sm" />
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="truncate text-sm font-semibold transition-colors group-hover:text-[#579FFF]">{site.name}</h3>
+          <span className="shrink-0 rounded-md border border-[#579FFF]/25 bg-[#579FFF]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#357EDB] dark:text-[#8DBBFF]">Sponsorisé</span>
         </div>
+        <p className="mt-1 truncate text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">{site.category}</p>
       </div>
-      {site.description && <p className="text-xs leading-relaxed text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70">{site.description}</p>}
-      <a href={sanitizeHref(site.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white hover:bg-[#e85c29]">Découvrir le site <ArrowRight className="w-3.5 h-3.5" /></a>
-      {contactLinks.length > 0 && <div className="pt-2 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 flex flex-wrap gap-2">{contactLinks.map((item) => <a key={item.label} href={sanitizeHref(item.href)} target={item.href.startsWith('mailto:') ? undefined : '_blank'} rel="noopener noreferrer" aria-label={item.label} title={item.label} className="inline-flex items-center gap-1 rounded-lg border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 px-2.5 py-1.5 text-[11px] hover:border-[#FF6B35] hover:text-[#FF6B35]">{item.icon}<span>{item.label}</span></a>)}</div>}
-    </article>
+      <ArrowRight className="h-4 w-4 shrink-0 text-[#579FFF] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+    </a>
   );
 }
 
@@ -346,32 +358,27 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-8">
           <a
             href="/"
-            className="font-display text-lg font-bold tracking-tight text-[#1F1F1F] dark:text-[#E5E5E5] whitespace-nowrap shrink-0 hover:text-[#FF6B35] transition-colors"
+            className="inline-flex items-center gap-2 font-display text-lg font-bold tracking-tight text-[#1F1F1F] dark:text-[#E5E5E5] whitespace-nowrap shrink-0 hover:text-[#579FFF] transition-colors"
           >
-            Zack Hub
+            <img src="/sitocarre-mark.svg" alt="" className="h-9 w-9 object-contain" />
+            <span>Sitocarré<sup className="text-[#579FFF] text-[10px]">2</sup></span>
           </a>
 
           <nav
             aria-label="Navigation principale"
             className="hidden md:flex items-center gap-6 text-sm font-medium text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70"
           >
-            <a
-              href="#identite"
-              className="hover:text-[#FF6B35] transition-colors whitespace-nowrap shrink-0"
-            >
-              Profil
-            </a>
             {pinnedSites.length > 0 && (
               <a
                 href="#a-la-une"
-                className="hover:text-[#FF6B35] transition-colors whitespace-nowrap shrink-0"
+                className="hover:text-[#579FFF] transition-colors whitespace-nowrap shrink-0"
               >
                 À la une
               </a>
             )}
             <a
               href="#catalogue"
-              className="hover:text-[#FF6B35] transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#579FFF] transition-colors whitespace-nowrap shrink-0"
             >
               Tous les sites
             </a>
@@ -383,9 +390,9 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
               onClick={() => setMenuOpen(true)}
               aria-label="Ouvrir le menu contact et options"
               aria-expanded={menuOpen}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm font-medium hover:border-[#FF6B35] hover:text-[#FF6B35] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35]"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm font-medium hover:border-[#579FFF] hover:text-[#579FFF] transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF]"
             >
-              <Menu className="w-4 h-4 text-[#FF6B35]" aria-hidden="true" />
+              <Menu className="w-4 h-4 text-[#579FFF]" aria-hidden="true" />
               <span>Menu</span>
             </button>
           </div>
@@ -403,7 +410,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
 
             <aside
               aria-label="Menu contact et paramètres"
-              className="relative z-10 w-full max-w-sm h-full overflow-y-auto bg-[#FAFAF8] dark:bg-[#141414] border-l border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 p-6 flex flex-col gap-6 zack-drawer-panel"
+              className="relative z-10 w-full max-w-sm h-full overflow-y-auto bg-[#141414] text-[#E5E5E5] border-l border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 p-6 flex flex-col gap-6 zack-drawer-panel"
             >
               <div className="flex items-center justify-between pb-4 border-b border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
                 <span className="font-display text-lg font-bold">
@@ -413,55 +420,46 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                   type="button"
                   onClick={() => setMenuOpen(false)}
                   aria-label="Fermer le menu"
-                  className="p-2 rounded-xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 hover:border-[#FF6B35] hover:text-[#FF6B35] transition-colors cursor-pointer"
+                  className="p-2 rounded-xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 hover:border-[#579FFF] hover:text-[#579FFF] transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
 
-              {/* Explorer Zack Hub */}
-              <nav aria-label="Explorer Zack Hub" className="space-y-3 rounded-xl border border-[#FF6B35]/20 bg-white dark:bg-[#191919] p-3.5">
-                <h2 className="font-display text-sm font-semibold">Explorer Zack Hub</h2>
-                <a href="#a-la-une" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-[#FF6B35]/8 hover:text-[#FF6B35]">
-                  <Pin className="w-4 h-4" /> Les pépites du web haïtien
-                </a>
-                <a href="#pepite-a-decouvrir" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-[#FF6B35]/8 hover:text-[#FF6B35]">
-                  <Sparkles className="w-4 h-4" /> La pépite à découvrir
-                </a>
-                <details className="rounded-lg px-2.5 py-2">
-                  <summary className="cursor-pointer text-sm font-medium hover:text-[#FF6B35]">Sites essentiels par besoin</summary>
-                  <div className="mt-2 grid grid-cols-1 gap-1 border-l border-[#FF6B35]/25 pl-3">
-                    {(sections?.essential_categories ?? DEFAULT_ESSENTIAL_CATEGORIES).map((category) => (
-                      <button
-                        key={category}
-                        type="button"
-                        onClick={() => {
-                          setSearchQuery('');
-                          setSelectedCategory(category);
-                          setSelectedPricing('all');
-                          setMenuOpen(false);
-                          window.setTimeout(() => document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' }), 0);
-                        }}
-                        className="text-left rounded-md px-2 py-1.5 text-xs text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 hover:text-[#FF6B35] hover:bg-[#FF6B35]/8"
-                      >
-                        {category}
-                      </button>
-                    ))}
-                  </div>
-                </details>
-                <a href="#catalogue" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold hover:bg-[#FF6B35]/8 hover:text-[#FF6B35]">
-                  <Search className="w-4 h-4" /> Tous les sites
-                </a>
+              {/* Explorer Sitocarré² */}
+              <nav aria-label="Explorer Sitocarré²" className="space-y-3">
+                <h2 className="font-display text-sm font-semibold">Explorer Sitocarré²</h2>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <a href="#a-la-une" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setBrowseAll(true); setMenuOpen(false); }} className="flex min-h-[92px] flex-col items-start justify-between gap-3 rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 text-sm font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:-translate-y-0.5">
+                    <Pin className="w-5 h-5 text-[#579FFF]" /><span>Les pépites du web haïtien</span>
+                  </a>
+                  <a href="#pepite-a-decouvrir" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setBrowseAll(true); setMenuOpen(false); }} className="flex min-h-[92px] flex-col items-start justify-between gap-3 rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 text-sm font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:-translate-y-0.5">
+                    <Sparkles className="w-5 h-5 text-[#579FFF]" /><span>La pépite à découvrir</span>
+                  </a>
+                  <a href="#catalogue" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setBrowseAll(true); setMenuOpen(false); }} className="flex min-h-[92px] flex-col items-start justify-between gap-3 rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 text-sm font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:-translate-y-0.5">
+                    <Search className="w-5 h-5 text-[#579FFF]" /><span>Tous les sites</span>
+                  </a>
+                  <details className="rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 transition-all hover:border-[#579FFF]">
+                    <summary className="flex min-h-[64px] cursor-pointer list-none flex-col justify-between gap-2 text-sm font-semibold">
+                      <SlidersHorizontal className="w-5 h-5 text-[#579FFF]" /><span>Sites essentiels par besoin</span>
+                    </summary>
+                    <div className="mt-3 grid grid-cols-1 gap-1 border-t border-white/10 pt-2">
+                      {(sections?.essential_categories ?? DEFAULT_ESSENTIAL_CATEGORIES).map((category) => (
+                        <button key={category} type="button" onClick={() => { setSearchQuery(''); setSelectedCategory(category); setSelectedPricing('all'); setBrowseAll(true); setMenuOpen(false); window.setTimeout(() => document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' }), 0); }} className="rounded-lg border border-white/5 px-2.5 py-2 text-left text-xs text-[#E5E5E5]/75 transition-colors hover:border-[#579FFF]/40 hover:bg-[#579FFF]/10 hover:text-white">{category}</button>
+                      ))}
+                    </div>
+                  </details>
+                </div>
               </nav>
 
               {/* Contact Direct */}
               <div className="space-y-3">
                 <h2 className="font-display text-sm font-semibold">
-                  Contacter Zack
+                  Contacter Sitocarré
                 </h2>
                 <a
                   href={mailtoHref}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#FF6B35] text-white text-sm font-semibold hover:bg-[#e85c29] transition-colors whitespace-nowrap"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#579FFF] text-white text-sm font-semibold hover:bg-[#438BE8] transition-colors whitespace-nowrap"
                 >
                   <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>Contacter par email</span>
@@ -472,38 +470,29 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                     href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm font-medium hover:border-[#FF6B35] hover:text-[#FF6B35] transition-colors whitespace-nowrap"
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm font-medium hover:border-[#579FFF] hover:text-[#579FFF] transition-colors whitespace-nowrap"
                   >
                     <MessageCircle
-                      className="w-4 h-4 text-[#FF6B35] shrink-0"
+                      className="w-4 h-4 text-[#579FFF] shrink-0"
                       aria-hidden="true"
                     />
-                    <span>WhatsApp · {whatsappNumber}</span>
+                    <span>Contacter sur WhatsApp</span>
                   </a>
                 )}
               </div>
 
-              <details className="rounded-xl border border-[#FF6B35]/25 bg-white dark:bg-[#191919] p-3.5" open={sponsorOfferOpen} onToggle={(e) => setSponsorOfferOpen(e.currentTarget.open)}>
-                <summary className="cursor-pointer list-none flex items-center justify-between gap-3 text-sm font-semibold text-[#FF6B35]">
-                  <span>Faites connaître mon projet</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </summary>
-                <div className="pt-3">
-                  <section aria-labelledby="sponsor-offer-title" className="rounded-2xl border border-[#FF6B35]/25 bg-white dark:bg-[#191919] p-5 sm:p-6 space-y-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div><h2 id="sponsor-offer-title" className="font-display text-xl sm:text-2xl font-semibold tracking-tight">Faites connaître votre projet</h2><p className="mt-1 text-sm text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65">Référencez votre site de façon permanente, puis choisissez séparément une option de visibilité si vous le souhaitez.</p></div>
-                      <span className="text-xs font-semibold text-[#FF6B35]">30 jours par forfait</span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      {(Object.keys(SPONSOR_PLANS) as (keyof typeof SPONSOR_PLANS)[]).map((key) => <div key={key} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-4"><h3 className="text-sm font-semibold">{SPONSOR_PLANS[key].label}</h3><p className="mt-1 text-lg font-bold text-[#FF6B35]">{SPONSOR_PLANS[key].price} HTG <span className="text-[10px] font-normal text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">/ 30 jours</span></p><ul className="mt-2 space-y-1 text-[11px] text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65">{SPONSOR_PLANS[key].benefits.map((benefit) => <li key={benefit}>• {benefit}</li>)}</ul></div>)}
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 pt-4">
-                      <p className="text-xs leading-relaxed text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 max-w-xl">L’inscription est permanente après acceptation et paiement unique. Zack évalue votre site et vous contacte pour le tarif et les modalités de paiement. Les forfaits ci-dessus concernent uniquement la visibilité supplémentaire et ne sont pas obligatoires pour rester référencé.</p>
-                      <button type="button" onClick={onNavigateSubmission} className="inline-flex items-center gap-2 rounded-xl bg-[#FF6B35] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#e85c29]"><Send className="w-4 h-4" /> Faire référencer mon site</button>
-                    </div>
-                  </section>
-                </div>
-              </details>
+              {/* Référencement permanent : accès direct au formulaire */}
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onNavigateSubmission();
+                }}
+                className="w-full inline-flex items-center justify-between gap-3 rounded-xl bg-[#579FFF] px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#438BE8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414]"
+              >
+                <span className="inline-flex items-center gap-2"><Send className="h-4 w-4" aria-hidden="true" /> Faire connaître mon projet</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
 
               {/* Réseaux Sociaux */}
               <div className="space-y-3 pt-4 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
@@ -520,7 +509,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                         rel="noopener noreferrer"
                         aria-label={social.label}
                         title={social.label}
-                        className="w-11 h-11 rounded-xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-white dark:bg-[#191919] flex items-center justify-center hover:border-[#FF6B35] hover:text-[#FF6B35] transition-colors"
+                        className="w-11 h-11 rounded-xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-white dark:bg-[#191919] flex items-center justify-center hover:border-[#579FFF] hover:text-[#579FFF] transition-colors"
                       >
                         {social.icon}
                       </a>
@@ -541,15 +530,15 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                 <button
                   type="button"
                   onClick={handleCopySiteUrl}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm font-medium hover:border-[#FF6B35] hover:text-[#FF6B35] transition-colors cursor-pointer whitespace-nowrap"
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm font-medium hover:border-[#579FFF] hover:text-[#579FFF] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   {copied ? (
                     <>
                       <Check
-                        className="w-4 h-4 text-[#FF6B35]"
+                        className="w-4 h-4 text-[#579FFF]"
                         aria-hidden="true"
                       />
-                      <span className="text-[#FF6B35]">Lien du site copié !</span>
+                      <span className="text-[#579FFF]">Lien du site copié !</span>
                     </>
                   ) : (
                     <>
@@ -571,7 +560,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                 <div className="space-y-3 pt-4 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 mt-auto">
                   <div className="flex items-center gap-2">
                     <Lock
-                      className="w-4 h-4 text-[#FF6B35]"
+                      className="w-4 h-4 text-[#579FFF]"
                       aria-hidden="true"
                     />
                     <h2 className="font-display text-sm font-semibold">
@@ -584,7 +573,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                       type="button"
                       onClick={handleQuickGoogleLogin}
                       disabled={signingIn}
-                      className="w-full px-4 py-2.5 rounded-xl bg-[#1F1F1F] dark:bg-[#E5E5E5] text-[#FAFAF8] dark:text-[#121212] text-sm font-semibold hover:bg-[#FF6B35] dark:hover:bg-[#FF6B35] dark:hover:text-white transition-colors cursor-pointer"
+                      className="w-full px-4 py-2.5 rounded-xl bg-[#1F1F1F] dark:bg-[#E5E5E5] text-[#FAFAF8] dark:text-[#121212] text-sm font-semibold hover:bg-[#579FFF] dark:hover:bg-[#579FFF] dark:hover:text-white transition-colors cursor-pointer"
                     >
                       {signingIn ? 'Connexion...' : 'Connexion Google Admin'}
                     </button>
@@ -594,7 +583,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                         setMenuOpen(false);
                         onNavigateAdmin();
                       }}
-                      className="w-full px-4 py-2 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 text-xs font-medium hover:border-[#FF6B35] hover:text-[#FF6B35] transition-colors cursor-pointer"
+                      className="w-full px-4 py-2 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 text-xs font-medium hover:border-[#579FFF] hover:text-[#579FFF] transition-colors cursor-pointer"
                     >
                       Ouvrir la page privée
                     </button>
@@ -611,7 +600,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                           href={`${window.location.origin}/zack-gestion-prive`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-block font-semibold underline text-[#FF6B35]"
+                          className="inline-block font-semibold underline text-[#579FFF]"
                         >
                           Ouvrir la connexion privée dans un nouvel onglet
                         </a>
@@ -626,10 +615,16 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
 
       {/* Main search-first homepage */}
       <main className="flex-1 w-full max-w-[1180px] mx-auto px-5 sm:px-8 pt-12 sm:pt-20 pb-10 space-y-8">
-        <section aria-label="Recherche Zack" className="mx-auto w-full max-w-3xl text-center space-y-5">
-          <h1 className="font-display text-6xl sm:text-8xl font-extrabold tracking-tight text-[#FF6B35]">ZACK</h1>
-          <p className="text-base sm:text-xl font-medium text-[#1F1F1F]/75 dark:text-[#E5E5E5]/75">
-            Le petit moteur de recherche pour les sites haïtiens.
+        <section aria-label="Recherche Sitocarré" className="mx-auto w-full max-w-4xl text-center space-y-6 sm:space-y-7 pt-4 sm:pt-8">
+          <div className="mx-auto flex items-center justify-center gap-3">
+            <img src="/sitocarre-mark.svg" alt="" className="h-14 w-14 sm:h-20 sm:w-20 object-contain" />
+            <h1 className="font-display text-4xl sm:text-6xl font-extrabold tracking-tight text-[#1F2937] dark:text-white">SITO<span className="text-[#579FFF]">CARRÉ</span><sup className="text-[#579FFF] text-xl sm:text-2xl align-super">2</sup></h1>
+          </div>
+          <p className="text-xl sm:text-3xl font-semibold tracking-tight text-[#1F2937] dark:text-white">
+            Trouvez plus, explorez mieux.
+          </p>
+          <p className="text-xs sm:text-sm text-[#1F1F1F]/50 dark:text-[#E5E5E5]/50">
+            Explorez les sites, outils et projets utiles.
           </p>
           <div className="flex w-full items-center gap-2">
             <div className="relative min-w-0 flex-1">
@@ -638,86 +633,83 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Que recherchez-vous sur le web haïtien ?"
+                placeholder="Que recherchez-vous aujourd’hui ?"
                 aria-label="Rechercher un site haïtien"
                 autoComplete="off"
-                className="w-full min-w-0 pl-14 pr-5 py-5 sm:py-6 rounded-full border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm sm:text-lg shadow-md focus:outline-none focus:border-[#FF6B35] focus:ring-2 focus:ring-[#FF6B35]/20"
+                className="w-full min-w-0 pl-14 pr-5 py-5 sm:py-6 rounded-full border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm sm:text-lg shadow-md focus:outline-none focus:border-[#579FFF] focus:ring-2 focus:ring-[#579FFF]/20"
               />
             </div>
             <details className="relative shrink-0 text-left">
               <summary
                 aria-label="Filtrer par tarif"
-                className="flex h-[54px] sm:h-[68px] cursor-pointer list-none items-center justify-center gap-2 rounded-2xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-white dark:bg-[#191919] px-3 sm:px-4 text-xs sm:text-sm font-semibold shadow-sm hover:border-[#FF6B35]/60 hover:bg-[#FF6B35]/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35] [&::-webkit-details-marker]:hidden"
+                className="flex h-[54px] sm:h-[68px] cursor-pointer list-none items-center justify-center gap-2 rounded-2xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-white dark:bg-[#191919] px-3 sm:px-4 text-xs sm:text-sm font-semibold shadow-sm hover:border-[#579FFF]/60 hover:bg-[#579FFF]/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF] [&::-webkit-details-marker]:hidden"
               >
-                <SlidersHorizontal className="h-4 w-4 text-[#FF6B35]" aria-hidden="true" />
+                <SlidersHorizontal className="h-4 w-4 text-[#579FFF]" aria-hidden="true" />
                 <span>{selectedPricing === 'all' ? 'Tarifs' : PRICING_META[selectedPricing].label}</span>
                 <span aria-hidden="true" className="text-[10px] text-[#1F1F1F]/50 dark:text-[#E5E5E5]/50">▾</span>
               </summary>
               <div className="absolute right-0 top-full z-40 mt-2 min-w-[210px] rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-1.5 shadow-xl">
-                <button type="button" onClick={(e) => { setSelectedPricing('all'); e.currentTarget.closest('details')?.removeAttribute('open'); }} className={`flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${selectedPricing === 'all' ? 'bg-[#FF6B35]/10 text-[#FF6B35] font-semibold' : 'hover:bg-[#FF6B35]/8'}`}>Tous les prix</button>
+                <button type="button" onClick={(e) => { setSelectedPricing('all'); e.currentTarget.closest('details')?.removeAttribute('open'); }} className={`flex w-full items-center rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${selectedPricing === 'all' ? 'bg-[#579FFF]/10 text-[#579FFF] font-semibold' : 'hover:bg-[#579FFF]/8'}`}>Tous les prix</button>
                 {(['gratuit', 'freemium', 'payant'] as const).map((tier) => {
                   const meta = PRICING_META[tier];
                   const active = selectedPricing === tier;
                   const helper = tier === 'gratuit' ? 'Accès sans paiement' : tier === 'freemium' ? 'Gratuit avec options payantes' : 'Paiement requis';
-                  return <button key={tier} type="button" onClick={(e) => { setSelectedPricing(tier); e.currentTarget.closest('details')?.removeAttribute('open'); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${active ? 'bg-[#FF6B35]/10 text-[#FF6B35]' : 'text-[#1F1F1F] dark:text-[#E5E5E5] hover:bg-[#64748B]/[0.07]'}`}><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{meta.label}</span><span className="mt-0.5 block text-[11px] text-[#64748B] dark:text-[#94A3B8]">{helper}</span></span>{active && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}</button>;
+                  return <button key={tier} type="button" onClick={(e) => { setSelectedPricing(tier); e.currentTarget.closest('details')?.removeAttribute('open'); }} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${active ? 'bg-[#579FFF]/10 text-[#579FFF]' : 'text-[#1F1F1F] dark:text-[#E5E5E5] hover:bg-[#64748B]/[0.07]'}`}><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{meta.label}</span><span className="mt-0.5 block text-[11px] text-[#64748B] dark:text-[#94A3B8]">{helper}</span></span>{active && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}</button>;
                 })}
               </div>
             </details>
           </div>
-          <p className="text-xs sm:text-sm text-[#1F1F1F]/50 dark:text-[#E5E5E5]/50">
-            Explorez les sites, services et projets haïtiens.
-          </p>
         </section>
         {matchedSponsors.length > 0 && (
           <section id="sites-sponsorises" className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-2 px-1">
-              <div><h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">{isSearching ? 'Sites sponsorisés suggérés' : 'Sites sponsorisés'}</h2><p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des projets mis en avant sur Zack Hub</p></div>
+              <div><h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">{isSearching ? 'Sites sponsorisés suggérés' : 'Sites sponsorisés'}</h2><p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des projets mis en avant sur Sitocarré²</p></div>
               <span className="text-[10px] text-[#1F1F1F]/50 dark:text-[#E5E5E5]/50">Contenu sponsorisé</span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{matchedSponsors.map((site) => <SponsoredCard key={site.id} site={site} />)}</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{(isSearching ? matchedSponsors : matchedSponsors.slice(0, 3)).map((site) => <SponsoredCard key={site.id} site={site} />)}</div>
           </section>
         )}
 
 
 
-        <section aria-label="Filtres du catalogue" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
-          <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} aria-label="Filtrer par catégorie" className="min-w-[190px] flex-1 px-3.5 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#FF6B35]">
+        {isSearching && <section aria-label="Filtres du catalogue" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
+          <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} aria-label="Filtrer par catégorie" className="min-w-[190px] flex-1 px-3.5 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#579FFF]">
             <option value="all">Toutes les catégories</option>
             {FIXED_CATEGORIES.map((cat) => <option key={cat} value={cat}>{cat}</option>)}
           </select>
           <div className="flex items-center gap-3 text-xs text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60 tabular-nums">
             <span>{filteredSites.length} {filteredSites.length > 1 ? 'sites trouvés' : 'site trouvé'}</span>
-            {(searchQuery || selectedCategory !== 'all' || selectedPricing !== 'all') && <button type="button" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); }} className="text-[#FF6B35] font-medium hover:underline">Réinitialiser</button>}
+            {(searchQuery || selectedCategory !== 'all' || selectedPricing !== 'all') && <button type="button" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); }} className="text-[#579FFF] font-medium hover:underline">Réinitialiser</button>}
           </div>
-        </section>
+        </section>}
 
-        {!isSearching && featuredSite && (
+        {isSearching && featuredSite && (
           <section id="pepite-a-decouvrir" className="space-y-4">
             <div className="flex items-center gap-2 px-1">
-              <Sparkles className="w-4 h-4 text-[#FF6B35]" aria-hidden="true" />
+              <Sparkles className="w-4 h-4 text-[#579FFF]" aria-hidden="true" />
               <div>
                 <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">La pépite à découvrir</h2>
-                <p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Un site sélectionné manuellement par Zack.</p>
+                <p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Un site sélectionné par Sitocarré.</p>
               </div>
             </div>
-            <div className="rounded-2xl border border-[#FF6B35]/25 bg-white dark:bg-[#191919] p-4 sm:p-5 flex flex-col sm:flex-row items-start gap-4">
+            <div className="rounded-2xl border border-[#579FFF]/25 bg-white dark:bg-[#191919] p-4 sm:p-5 flex flex-col sm:flex-row items-start gap-4">
               <SiteFavicon url={featuredSite.url} name={featuredSite.name} size="lg" />
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-[#FF6B35]">{featuredSite.category} · Sélection Zack</p>
+                <p className="text-[10px] font-bold uppercase tracking-wide text-[#579FFF]">{featuredSite.category} · Sélection Sitocarré</p>
                 <h3 className="mt-1 font-display text-lg sm:text-xl font-semibold">{featuredSite.name}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70">{featuredSite.description_short || 'Un site choisi par Zack pour vous aider à découvrir une ressource utile.'}</p>
-                <button type="button" onClick={() => onNavigateSite(featuredSite.id)} className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white hover:bg-[#e85c29]">Découvrir la fiche <ArrowRight className="w-3.5 h-3.5" /></button>
+                <p className="mt-2 text-sm leading-relaxed text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70">{featuredSite.description_short || 'Un site choisi par Sitocarré pour vous aider à découvrir une ressource utile.'}</p>
+                <button type="button" onClick={() => onNavigateSite(featuredSite.id)} className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#579FFF] px-3 py-2 text-xs font-semibold text-white hover:bg-[#438BE8]">Découvrir la fiche <ArrowRight className="w-3.5 h-3.5" /></button>
               </div>
             </div>
           </section>
         )}
 
         {/* Section "À la une" (Pinned Sites in 2 Columns) */}
-        {pepiteSites.some((site) => isSearching || site.id !== featuredSite?.id) && (
+        {isSearching && pepiteSites.some((site) => site.id !== featuredSite?.id) && (
           <section id="a-la-une" className="space-y-4">
             <div className="flex items-center gap-2 px-1">
-              <Pin className="w-4 h-4 text-[#FF6B35]" aria-hidden="true" />
-              <div><h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">Les pépites du web haïtien</h2><p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des sites utiles, sélectionnés et présentés par Zack.</p></div>
+              <Pin className="w-4 h-4 text-[#579FFF]" aria-hidden="true" />
+              <div><h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">Les pépites du web haïtien</h2><p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des sites utiles, sélectionnés et présentés par Sitocarré.</p></div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -729,10 +721,10 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
         )}
 
         {/* Main 2-Column Sites List */}
-        <section id="catalogue" className="space-y-4">
+        {isSearching && <section id="catalogue" className="space-y-4">
           <div className="flex items-baseline justify-between px-1">
             <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">
-              {isSearching ? 'Sites ajoutés par Zack' : pepiteSites.length > 0 ? 'Autres sites & outils' : 'Explorer les sites'}
+              'Tous les sites haïtiens'
             </h2>
             <span className="text-xs font-medium text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 tabular-nums">
               {regularSites.length}{' '}
@@ -762,13 +754,13 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                   setSelectedCategory('all');
                   setSelectedPricing('all');
                 }}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#FF6B35] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#e85c29] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B35] focus-visible:ring-offset-2"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#579FFF] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#438BE8] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF] focus-visible:ring-offset-2"
               >
                 Afficher tous les sites
               </button>
             </div>
           ) : regularSites.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
               {regularSites.map((site) => (
                 <SiteCard key={site.id} site={site} onOpen={onNavigateSite} />
               ))}
@@ -778,14 +770,22 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
               Tous les résultats correspondants sont affichés dans « À la une » ci-dessus.
             </div>
           )}
-        </section>
+        </section>}
+
+        {!isSearching && <section className="mx-auto w-full max-w-3xl rounded-3xl border border-[#579FFF]/20 bg-gradient-to-br from-white to-[#E8EDF2] dark:from-[#191919] dark:to-[#202A38] p-6 sm:p-9 text-center shadow-sm space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#579FFF]/10 text-[#579FFF]"><Search className="h-6 w-6" /></div>
+          <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#1F2937] dark:text-white">Tout un web à découvrir</h2>
+          <p className="mx-auto max-w-xl text-sm leading-relaxed text-[#64748B] dark:text-[#CBD5E1]">Parcourez notre catalogue et trouvez les sites, services et outils qui correspondent à vos besoins.</p>
+          <button type="button" onClick={() => { setBrowseAll(true); window.setTimeout(() => document.getElementById("catalogue")?.scrollIntoView({ behavior: "smooth" }), 0); }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#579FFF] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#438BE8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF] focus-visible:ring-offset-2">Explorer tous les sites <ArrowRight className="h-4 w-4" /></button>
+          <button type="button" onClick={onNavigateSubmission} className="ml-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#579FFF]/30 px-5 py-3 text-sm font-semibold text-[#357EDB] transition hover:bg-[#579FFF]/10 dark:text-[#8DBBFF]">Faire connaître mon projet</button>
+        </section>}
       </main>
 
       {/* Minimal Footer */}
       <footer className="w-full border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 mt-auto">
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-[#1F1F1F]/60 dark:text-[#E5E5E5]/60">
           <span>
-            © {new Date().getFullYear()} Zack · Tous droits réservés
+            © {new Date().getFullYear()} Sitocarré² · Tous droits réservés
           </span>
           {!profile.hide_login_prompt && (
             <a
@@ -794,7 +794,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                 e.preventDefault();
                 onNavigateAdmin();
               }}
-              className="hover:text-[#FF6B35] transition-colors whitespace-nowrap"
+              className="hover:text-[#579FFF] transition-colors whitespace-nowrap"
             >
               Administration
             </a>

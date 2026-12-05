@@ -58,16 +58,11 @@ function getInitialTheme(): 'light' | 'dark' {
     if (saved === 'dark' || saved === 'light') {
       return saved;
     }
-    if (
-      window.matchMedia &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches
-    ) {
-      return 'dark';
-    }
   } catch {
     // ignore storage errors
   }
-  return 'light';
+  // Sitocarré starts in dark mode unless the visitor has explicitly chosen a theme.
+  return 'dark';
 }
 
 function AppContent() {
@@ -130,23 +125,54 @@ function AppContent() {
   }, [theme]);
 
   useEffect(() => {
+    const previousRestoration = window.history.scrollRestoration;
+    window.history.scrollRestoration = 'manual';
     const onRouteChange = () => {
-      setRoute(resolveRoute());
+      const nextRoute = resolveRoute();
+      setRoute(nextRoute);
+      if (nextRoute.type === 'home') {
+        let savedScroll = 0;
+        try {
+          savedScroll = Number(sessionStorage.getItem('sitocarre-home-scroll') || 0);
+        } catch {
+          // Ignore unavailable session storage.
+        }
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => window.scrollTo(0, savedScroll));
+        });
+      }
     };
     window.addEventListener('popstate', onRouteChange);
     window.addEventListener('hashchange', onRouteChange);
     return () => {
+      window.history.scrollRestoration = previousRestoration;
       window.removeEventListener('popstate', onRouteChange);
       window.removeEventListener('hashchange', onRouteChange);
     };
   }, []);
 
   const navigateToPath = (nextPath: string) => {
+    const openingSite = /^\/site\//.test(nextPath);
+    if (openingSite) {
+      try {
+        sessionStorage.setItem('sitocarre-home-scroll', String(window.scrollY));
+      } catch {
+        // Ignore unavailable session storage.
+      }
+    }
     if (window.location.pathname !== nextPath) {
-      window.history.pushState({}, '', nextPath);
+      window.history.pushState(openingSite ? { sitocarreFromHome: true } : {}, '', nextPath);
     }
     setRoute(resolveRoute());
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const returnToPreviousPage = () => {
+    if (window.history.state?.sitocarreFromHome) {
+      window.history.back();
+      return;
+    }
+    navigateToPath('/');
   };
 
   const toggleTheme = () => {
@@ -183,7 +209,7 @@ function AppContent() {
           fallbackSite={sites.find((s) => s.id === route.id) || null}
           theme={theme}
           onToggleTheme={toggleTheme}
-          onNavigateHome={() => navigateToPath('/')}
+          onNavigateHome={returnToPreviousPage}
         />
       </Suspense>
     );

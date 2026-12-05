@@ -154,6 +154,7 @@ export function AdminPage({
 
   const [rulesCopied, setRulesCopied] = useState(false);
   const [adminSection, setAdminSection] = useState('overview');
+  const [selectedAdminSiteId, setSelectedAdminSiteId] = useState<string | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const migratedForUidRef = useRef<string | null>(null);
 
@@ -259,6 +260,7 @@ export function AdminPage({
     ]);
     setTagsDraft((prev) => ({ ...prev, [tempId]: '' }));
     setExpandedSiteIds((prev) => [...prev, tempId]);
+    setSelectedAdminSiteId(tempId);
   };
 
   const handleUpdateSite = (id: string, patch: Partial<HubSite>) => {
@@ -284,6 +286,7 @@ export function AdminPage({
   };
 
   const handleDeleteSite = (id: string) => {
+    if (selectedAdminSiteId === id) setSelectedAdminSiteId(null);
     setSites((prev) =>
       prev
         .filter((item) => item.id !== id)
@@ -349,6 +352,7 @@ export function AdminPage({
   };
 
   const filteredAdminSites = sites.filter((site) => {
+    if (selectedAdminSiteId) return site.id === selectedAdminSiteId;
     const query = siteSearchQuery.trim().toLowerCase();
     if (!query) return true;
     return [site.name, site.url, site.category, site.description_short, site.description_long, ...(site.tags || [])]
@@ -387,7 +391,7 @@ export function AdminPage({
               /
             </span>
             <span className="font-display text-base sm:text-lg font-bold tracking-tight truncate">
-              Zack Hub Admin
+              Sitocarré² · Admin
             </span>
           </div>
 
@@ -466,7 +470,7 @@ export function AdminPage({
             <h1 className="font-display text-2xl font-bold">Accès refusé</h1>
             <p className="text-sm text-[#1F1F1F]/75 dark:text-[#E5E5E5]/75">
               Vous êtes connecté avec <strong>{user.email}</strong>. Seul le compte{' '}
-              <strong>{ADMIN_EMAIL}</strong> est autorisé à modifier Zack Hub.
+              <strong>{ADMIN_EMAIL}</strong> est autorisé à modifier Sitocarré².
             </p>
             <button
               type="button"
@@ -484,7 +488,7 @@ export function AdminPage({
             <div className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h1 className="font-display text-2xl font-bold tracking-tight">
-                  Éditeur Zack Hub
+                  Administration Sitocarré²
                 </h1>
                 <p className="text-xs text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65 mt-0.5">
                   Connecté en tant que {user.email}
@@ -513,30 +517,47 @@ export function AdminPage({
               </div>
             </div>
 
-            <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-4 sm:p-5 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold"><LayoutDashboard className="w-4 h-4 text-[#FF6B35]" />Centre de gestion</div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-                {[
-                  { id: 'overview', label: 'Vue générale', icon: LayoutDashboard },
-                  { id: 'catalog', label: 'Catalogue', icon: Layers },
-                  { id: 'requests', label: 'Demandes sites', icon: ClipboardList },
-                  { id: 'sections', label: 'Accueil public', icon: Globe },
-                  { id: 'sponsors', label: 'Visibilité payante', icon: Megaphone },
-                  { id: 'profile', label: 'Profil & contacts', icon: UserRound },
-                  { id: 'settings', label: 'Paramètres', icon: Settings },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  return <button key={item.id} type="button" onClick={() => setAdminSection(item.id)} aria-pressed={adminSection === item.id} className={`flex flex-col items-start gap-2 rounded-xl border p-3 text-left text-xs font-semibold transition-colors ${adminSection === item.id ? 'border-[#FF6B35] bg-[#FF6B35]/10 text-[#FF6B35]' : 'border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 hover:border-[#FF6B35]/50'}`}><Icon className="w-4 h-4" /><span>{item.label}</span></button>;
-                })}
+            {adminSection === 'overview' ? (
+              <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-4 sm:p-5 space-y-4">
+                <div className="flex items-center gap-2 text-sm font-semibold"><LayoutDashboard className="w-4 h-4 text-[#579FFF]" />Centre de gestion</div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                  {[
+                    { id: 'catalog', label: 'Catalogue', description: 'Ajouter et modifier les sites', icon: Layers },
+                    { id: 'requests', label: 'Demandes de référencement', description: 'Examiner et traiter les demandes', icon: ClipboardList },
+                    { id: 'sections', label: 'Accueil public', description: 'Organiser les sections et les pépites', icon: Globe },
+                    { id: 'sponsors', label: 'Visibilité payante', description: 'Gérer les sponsorisations', icon: Megaphone },
+                    { id: 'profile', label: 'Profil', description: 'Identité et présentation de Sitocarré²', icon: UserRound },
+                    { id: 'contacts', label: 'Contacts', description: 'E-mail, WhatsApp et réseaux sociaux', icon: Globe },
+                    { id: 'security', label: 'Sécurité', description: 'Accès administrateur et protections', icon: Settings },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button key={item.id} type="button" onClick={() => setAdminSection(item.id)} className="min-h-[116px] flex flex-col items-start justify-between gap-3 rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-[#FAFAF8] dark:bg-[#121212] p-4 text-left transition-all hover:border-[#579FFF]/70 hover:shadow-sm">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#579FFF]/12 text-[#579FFF]"><Icon className="h-4 w-4" /></span>
+                        <span><span className="block text-sm font-semibold">{item.label}</span><span className="mt-1 block text-xs leading-relaxed opacity-60">{item.description}</span></span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                  <div className="rounded-xl bg-[#FAFAF8] dark:bg-[#121212] p-3"><p className="text-xs opacity-60">Sites référencés</p><p className="mt-1 text-xl font-bold">{sites.length}</p></div>
+                  <div className="rounded-xl bg-[#FAFAF8] dark:bg-[#121212] p-3"><p className="text-xs opacity-60">Sites épinglés</p><p className="mt-1 text-xl font-bold">{sites.filter((site) => site.pinned).length}</p></div>
+                  <div className="rounded-xl bg-[#FAFAF8] dark:bg-[#121212] p-3"><p className="text-xs opacity-60">Mes projets</p><p className="mt-1 text-xl font-bold">{sites.filter((site) => site.is_mine).length}</p></div>
+                  <div className="rounded-xl bg-[#FAFAF8] dark:bg-[#121212] p-3"><p className="text-xs opacity-60">Compte admin</p><p className="mt-1 text-sm font-bold truncate">Sécurisé</p></div>
+                </div>
+              </section>
+            ) : (
+              <div className="space-y-4">
+                <button type="button" onClick={() => setAdminSection('overview')} className="inline-flex items-center gap-2 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 px-3.5 py-2 text-sm font-medium transition-colors hover:border-[#579FFF] hover:text-[#579FFF]">
+                  <ArrowLeft className="h-4 w-4" /> Retour au centre de gestion
+                </button>
+                <div className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] px-5 py-4">
+                  <p className="text-xs font-medium uppercase tracking-wide text-[#579FFF]">Sitocarré² · Administration</p>
+                  <h2 className="mt-1 text-xl font-bold">{({catalog:'Catalogue',requests:'Demandes de référencement',sections:'Accueil public',sponsors:'Visibilité payante',profile:'Profil',contacts:'Contacts',security:'Sécurité'})[adminSection] || 'Gestion'}</h2>
+                  <p className="mt-1 text-xs opacity-60">Espace de gestion dédié · Vos modifications restent disponibles dans cette session.</p>
+                </div>
               </div>
-              {adminSection === 'overview' && <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-                <div className="rounded-xl bg-[#FAFAF8] dark:bg-[#121212] p-3"><p className="text-xs opacity-60">Sites référencés</p><p className="mt-1 text-xl font-bold">{sites.length}</p></div>
-                <div className="rounded-xl bg-[#FAFAF8] dark:bg-[#121212] p-3"><p className="text-xs opacity-60">Sites épinglés</p><p className="mt-1 text-xl font-bold">{sites.filter((site) => site.pinned).length}</p></div>
-                <div className="rounded-xl bg-[#FAFAF8] dark:bg-[#121212] p-3"><p className="text-xs opacity-60">Mes projets</p><p className="mt-1 text-xl font-bold">{sites.filter((site) => site.is_mine).length}</p></div>
-                <div className="rounded-xl bg-[#FAFAF8] dark:bg-[#121212] p-3"><p className="text-xs opacity-60">Compte admin</p><p className="mt-1 text-sm font-bold truncate">Sécurisé</p></div>
-              </div>}
-            </section>
-
+            )}
             {migrationBanner && (
               <div
                 role="status"
@@ -598,8 +619,8 @@ export function AdminPage({
               <div className="pt-3"><SponsoredAdminPanel /></div>
             </details>}
 
-            {adminSection === 'settings' && <details open className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
-              <summary className="cursor-pointer list-none text-sm font-semibold text-[#FF6B35]">Paramètres de visibilité &amp; sécurité</summary>
+            {adminSection === 'security' && <details open className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
+              <summary className="cursor-pointer list-none text-sm font-semibold text-[#FF6B35]">Sécurité et accès administrateur</summary>
               <div className="pt-3 space-y-4">
                 <section className="rounded-xl border border-[#FF6B35]/20 bg-[#FF6B35]/[0.04] p-4 space-y-3">
                   <h3 className="text-sm font-semibold">Activer les demandes de référencement</h3>
@@ -771,76 +792,6 @@ export function AdminPage({
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 mb-1">
-                    Email de contact (mailto)
-                  </label>
-                  <input
-                    type="email"
-                    value={profile.contact_email}
-                    onChange={(e) =>
-                      setProfile({ ...profile, contact_email: e.target.value })
-                    }
-                    className="w-full px-3.5 py-2 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#FF6B35]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 mb-1">
-                    Numéro WhatsApp (bouton de contact direct)
-                  </label>
-                  <input
-                    type="tel"
-                    value={profile.socials.whatsapp}
-                    onChange={(e) =>
-                      setProfile({
-                        ...profile,
-                        socials: { ...profile.socials, whatsapp: e.target.value },
-                      })
-                    }
-                    placeholder="+509 35190709"
-                    className="w-full px-3.5 py-2 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#FF6B35]"
-                  />
-                  {profile.socials.whatsapp.trim() && (
-                    <p className="mt-1 text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">
-                      Lien généré : {buildWhatsAppUrl(profile.socials.whatsapp)}
-                    </p>
-                  )}
-                </div>
-
-                <div className="pt-3 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 space-y-3">
-                  <h3 className="font-display text-sm font-semibold">
-                    Réseaux sociaux
-                  </h3>
-
-                  {(
-                    [
-                      ['tiktok', 'TikTok URL'],
-                      ['instagram', 'Instagram URL'],
-                      ['twitter', 'X / Twitter URL'],
-                      ['youtube', 'YouTube URL'],
-                      ['github', 'GitHub URL'],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <div key={key}>
-                      <label className="block text-xs text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65 mb-1">
-                        {label}
-                      </label>
-                      <input
-                        type="url"
-                        value={profile.socials[key]}
-                        onChange={(e) =>
-                          setProfile({
-                            ...profile,
-                            socials: { ...profile.socials, [key]: e.target.value },
-                          })
-                        }
-                        placeholder="https://..."
-                        className="w-full px-3.5 py-2 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#FF6B35]"
-                      />
-                    </div>
-                  ))}
-                </div>
               </section>}
               {/* Catalogue management */}
               {adminSection === 'catalog' && <details open className="lg:col-span-7 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
@@ -873,6 +824,11 @@ export function AdminPage({
                   </div>
                 ) : (
                   <div className="space-y-3">
+                    {selectedAdminSiteId && (
+                      <button type="button" onClick={() => setSelectedAdminSiteId(null)} className="inline-flex items-center gap-2 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 px-3.5 py-2 text-sm font-medium hover:border-[#579FFF] hover:text-[#579FFF]">
+                        <ArrowLeft className="h-4 w-4" /> Retour à la liste des sites
+                      </button>
+                    )}
                     <div className="relative">
                       <Search className="w-4 h-4 text-[#1F1F1F]/45 dark:text-[#E5E5E5]/45 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                       <input type="search" value={siteSearchQuery} onChange={(e) => setSiteSearchQuery(e.target.value)} placeholder="Rechercher un site par nom, catégorie ou mot-clé..." aria-label="Rechercher dans les sites de l’administration" className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] text-sm focus:outline-none focus:border-[#FF6B35]" />
@@ -885,10 +841,10 @@ export function AdminPage({
                         key={site.id}
                         className="rounded-xl border border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 bg-[#FAFAF8] dark:bg-[#121212] p-4 sm:p-5 space-y-3.5"
                       >
-                        <button type="button" onClick={() => setExpandedSiteIds((prev) => prev.includes(site.id) ? prev.filter((id) => id !== site.id) : [...prev, site.id])} aria-expanded={expandedSiteIds.includes(site.id)} className="w-full flex items-center gap-3 text-left">
+                        <button type="button" onClick={() => { setSelectedAdminSiteId(site.id); setExpandedSiteIds((prev) => prev.includes(site.id) ? prev : [...prev, site.id]); }} aria-expanded={expandedSiteIds.includes(site.id)} className="w-full flex items-center gap-3 text-left">
                           <SiteFavicon url={site.url} name={site.name} size="sm" />
                           <span className="min-w-0 flex-1"><span className="block text-sm font-semibold truncate">{site.name}</span><span className="block mt-0.5 text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 truncate">{site.category}</span></span>
-                          <span className="text-xs font-medium text-[#FF6B35]">{expandedSiteIds.includes(site.id) ? 'Fermer' : 'Modifier'}</span>
+                          <span className="text-xs font-medium text-[#FF6B35]">Ouvrir la fiche</span>
                         </button>
                         {expandedSiteIds.includes(site.id) && (
                           <div className="space-y-3.5 pt-3 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
@@ -1147,6 +1103,16 @@ export function AdminPage({
                 </div>
               </details>}
             </div>}
+            {adminSection === 'contacts' && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 space-y-5">
+              <div><h2 className="font-display text-lg font-semibold">Coordonnées et réseaux sociaux</h2><p className="mt-1 text-xs opacity-65">Ces informations sont gérées séparément du profil de présentation.</p></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label className="space-y-1 text-xs"><span>Email de contact public</span><input type="email" value={profile.contact_email} onChange={(e) => setProfile({ ...profile, contact_email: e.target.value })} className="w-full rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] px-3.5 py-2.5 text-sm" /></label>
+                <label className="space-y-1 text-xs"><span>WhatsApp de contact direct</span><input type="tel" value={profile.socials.whatsapp} onChange={(e) => setProfile({ ...profile, socials: { ...profile.socials, whatsapp: e.target.value } })} placeholder="+509..." className="w-full rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] px-3.5 py-2.5 text-sm" />{profile.socials.whatsapp.trim() && <span className="block opacity-60">Lien : {buildWhatsAppUrl(profile.socials.whatsapp)}</span>}</label>
+              </div>
+              <div className="border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 pt-4 space-y-3"><h3 className="text-sm font-semibold">Réseaux sociaux</h3>
+                {([['tiktok','TikTok'],['instagram','Instagram'],['twitter','X / Twitter'],['youtube','YouTube'],['github','GitHub']] as const).map(([key,label]) => <label key={key} className="block space-y-1 text-xs"><span>{label}</span><input type="url" value={profile.socials[key]} onChange={(e) => setProfile({ ...profile, socials: { ...profile.socials, [key]: e.target.value } })} placeholder="https://..." className="w-full rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] px-3.5 py-2.5 text-sm" /></label>)}
+              </div>
+            </section>}
           </div>
         )}
       </main>

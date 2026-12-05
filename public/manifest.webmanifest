@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Zack Hub",
-  "short_name": "Zack Hub",
-  "description": "Tes projets, idées et outils réunis au même endroit.",
+  "name": "Sitocarré²",
+  "short_name": "Sitocarré²",
+  "description": "Trouvez plus, explorez mieux. Le moteur de recherche des sites haïtiens.",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
@@ -10,16 +10,16 @@
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#FAFAF8",
-  "theme_color": "#121212",
+  "theme_color": "#579FFF",
   "icons": [
     {
-      "src": "/zack-icon.svg",
+      "src": "/sitocarre-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/zack-icon.svg",
+      "src": "/sitocarre-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"

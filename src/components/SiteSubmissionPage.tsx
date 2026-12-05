@@ -9,7 +9,7 @@ interface SiteSubmissionPageProps {
   onNavigateHome: () => void;
 }
 
-const fieldClass = 'w-full rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] px-3.5 py-2.5 text-sm outline-none focus:border-[#FF6B35]';
+const fieldClass = 'w-full rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-white dark:bg-[#191919] px-3.5 py-2.5 text-sm outline-none focus:border-[#579FFF]';
 const initialContacts = { phone: '', whatsapp: '', email: '', facebook: '', instagram: '', tiktok: '', other: '' };
 
 function statusLabel(status: SiteSubmission['status']): string {
@@ -18,7 +18,7 @@ function statusLabel(status: SiteSubmission['status']): string {
     payment_due: 'Site accepté — paiement demandé',
     payment_submitted: 'Paiement signalé — vérification en cours',
     payment_verified: 'Paiement vérifié',
-    published: 'Publié sur Zack Hub',
+    published: 'Publié sur Sitocarré²',
     needs_changes: 'Modifications demandées',
     rejected: 'Demande refusée',
   };
@@ -154,44 +154,48 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
   return (
     <main className="min-h-screen bg-[#FAFAF8] dark:bg-[#121212] text-[#1F1F1F] dark:text-[#E5E5E5]">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
-        <button type="button" onClick={onNavigateHome} className="inline-flex items-center gap-2 text-sm font-medium hover:text-[#FF6B35]"><ArrowLeft className="h-4 w-4"/> Retour à Zack Hub</button>
-        <span className="text-sm font-bold">Zack Hub <span className="text-[#FF6B35]">/ Référencement</span></span>
+        <button type="button" onClick={onNavigateHome} className="inline-flex items-center gap-2 text-sm font-medium hover:text-[#579FFF]"><ArrowLeft className="h-4 w-4"/> Retour à Sitocarré²</button>
+        <span className="text-sm font-bold">Sitocarré<sup className="text-[#579FFF]">2</sup> <span className="text-[#579FFF]">/ Référencement</span></span>
       </header>
       <div className="mx-auto grid max-w-5xl gap-5 px-4 pb-12 lg:grid-cols-[0.8fr_1.2fr]">
         <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 h-fit space-y-4">
-          <div className="flex items-center gap-2 text-[#FF6B35]"><LockKeyhole className="h-5 w-5"/><h1 className="text-xl font-semibold">Fais connaître ton projet</h1></div>
-          <p className="text-sm leading-6 opacity-75">Soumets ton site pour qu’il soit évalué et ajouté au catalogue Zack Hub.</p>
-          <div className="rounded-xl bg-[#FF6B35]/[0.07] p-4 text-sm leading-6">
+          <div className="flex items-center gap-2 text-[#579FFF]"><LockKeyhole className="h-5 w-5"/><h1 className="text-xl font-semibold">Fais connaître ton projet</h1></div>
+          <p className="text-sm leading-6 opacity-75">Soumets ton site pour qu’il soit évalué et ajouté au catalogue Sitocarré².</p>
+          <div className="rounded-xl border border-[#579FFF]/25 bg-[#579FFF]/[0.07] p-4 text-sm leading-6">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#579FFF]">Tarif unique de référencement</p>
+            <p className="mt-1 text-3xl font-bold tracking-tight">5,00 $ <span className="text-sm font-medium opacity-70">USD</span></p>
+            <p className="mt-1 text-xs opacity-65">Paiement unique · Aucun renouvellement</p>
+            <div className="my-3 border-t border-[#579FFF]/15" />
             <p className="font-semibold">Référencement permanent</p>
-            <p className="mt-1 opacity-75">Après acceptation et paiement, ton site reste référencé sans abonnement de renouvellement. Les options de visibilité supplémentaire sont séparées.</p>
+            <p className="mt-1 opacity-75">Après acceptation et paiement, ton site reste référencé sans abonnement de renouvellement. Les options de visibilité supplémentaire sont proposées séparément, après sa publication.</p>
           </div>
           <ol className="space-y-3 text-sm">
-            {['Créer un compte et vérifier votre e-mail','Envoyer les informations du site','Attendre l’évaluation et le contact de Zack','Effectuer le paiement après acceptation','Publication après vérification du paiement'].map((step, i) => <li key={step} className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FF6B35]/10 text-xs font-bold text-[#FF6B35]">{i+1}</span><span className="opacity-80">{step}</span></li>)}
+            {['Créer un compte et vérifier votre e-mail','Envoyer les informations du site','Attendre l’évaluation de votre site','Régler les 5,00 $ USD après acceptation','Publication après vérification du paiement'].map((step, i) => <li key={step} className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#579FFF]/10 text-xs font-bold text-[#579FFF]">{i+1}</span><span className="opacity-80">{step}</span></li>)}
           </ol>
-          <p className="text-xs opacity-60">Le tarif d’inscription vous sera communiqué après l’évaluation. Aucun paiement n’est demandé dans ce formulaire.</p>
+          <p className="text-xs opacity-60">Le référencement coûte 5,00 $ USD, en paiement unique. Le paiement sera demandé uniquement après l’acceptation de votre site. Aucun paiement n’est demandé lors de l’envoi de la demande.</p>
         </section>
 
         <div className="space-y-5">
           {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-600">{error}</div>}
-          {message && <div role="status" className="rounded-xl border border-[#FF6B35]/25 bg-[#FF6B35]/5 p-3 text-sm">{message}</div>}
+          {message && <div role="status" className="rounded-xl border border-[#579FFF]/25 bg-[#579FFF]/5 p-3 text-sm">{message}</div>}
 
           {!user && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 space-y-4">
             <div className="flex gap-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121212] p-1">
-              <button type="button" onClick={() => setMode('signup')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium ${mode === 'signup' ? 'bg-white dark:bg-[#191919] shadow-sm text-[#FF6B35]' : 'opacity-65'}`}>Créer un compte</button>
-              <button type="button" onClick={() => setMode('login')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium ${mode === 'login' ? 'bg-white dark:bg-[#191919] shadow-sm text-[#FF6B35]' : 'opacity-65'}`}>J’ai déjà un compte</button>
+              <button type="button" onClick={() => setMode('signup')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium ${mode === 'signup' ? 'bg-white dark:bg-[#191919] shadow-sm text-[#579FFF]' : 'opacity-65'}`}>Créer un compte</button>
+              <button type="button" onClick={() => setMode('login')} className={`flex-1 rounded-lg px-3 py-2 text-sm font-medium ${mode === 'login' ? 'bg-white dark:bg-[#191919] shadow-sm text-[#579FFF]' : 'opacity-65'}`}>J’ai déjà un compte</button>
             </div>
             <form onSubmit={handleAccount} className="space-y-3">
               <label className="block space-y-1"><span className="text-xs font-medium">Adresse e-mail</span><input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldClass} placeholder="vous@exemple.com"/></label>
               <label className="block space-y-1"><span className="text-xs font-medium">Mot de passe</span><input required type="password" minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} className={fieldClass} placeholder="8 caractères minimum"/></label>
               {mode === 'signup' && <label className="block space-y-1"><span className="text-xs font-medium">Numéro de téléphone</span><input required type="tel" value={accountPhone} onChange={(e) => setAccountPhone(e.target.value)} className={fieldClass} placeholder="+509 ..."/></label>}
-              <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF6B35] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Veuillez patienter…' : mode === 'signup' ? 'Créer mon compte' : 'Me connecter'}<ArrowLeft className="h-4 w-4 rotate-180"/></button>{editingId && <button type="button" onClick={cancelEditing} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm"><X className="h-4 w-4"/> Annuler la modification</button>}
+              <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#579FFF] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Veuillez patienter…' : mode === 'signup' ? 'Créer mon compte' : 'Me connecter'}<ArrowLeft className="h-4 w-4 rotate-180"/></button>{editingId && <button type="button" onClick={cancelEditing} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm"><X className="h-4 w-4"/> Annuler la modification</button>}
             </form>
           </section>}
 
           {user && !emailVerified && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3">
-            <div className="flex items-center gap-2 font-semibold"><MailCheck className="h-5 w-5 text-[#FF6B35]"/> Vérifiez votre e-mail</div>
+            <div className="flex items-center gap-2 font-semibold"><MailCheck className="h-5 w-5 text-[#579FFF]"/> Vérifiez votre e-mail</div>
             <p className="text-sm opacity-75">Un lien de confirmation a été envoyé à {user.email}. Ouvrez-le, puis actualisez la vérification ici.</p>
-            <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={verifyEmail} className="rounded-xl bg-[#FF6B35] px-4 py-2.5 text-sm font-semibold text-white">J’ai vérifié mon e-mail</button><button type="button" disabled={busy} onClick={() => sendApplicantVerificationAgain().then(() => setMessage('E-mail de vérification renvoyé.')).catch((err) => setError(err.message))} className="rounded-xl border px-4 py-2.5 text-sm">Renvoyer le lien</button></div>
+            <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={verifyEmail} className="rounded-xl bg-[#579FFF] px-4 py-2.5 text-sm font-semibold text-white">J’ai vérifié mon e-mail</button><button type="button" disabled={busy} onClick={() => sendApplicantVerificationAgain().then(() => setMessage('E-mail de vérification renvoyé.')).catch((err) => setError(err.message))} className="rounded-xl border px-4 py-2.5 text-sm">Renvoyer le lien</button></div>
           </section>}
 
           {user && emailVerified && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 space-y-4">
@@ -209,11 +213,11 @@ export function SiteSubmissionPage({ onNavigateHome }: SiteSubmissionPageProps) 
               <label className="block space-y-1"><span className="text-xs font-medium">Tags (séparés par des virgules)</span><input value={tags} onChange={(e) => setTags(e.target.value)} className={fieldClass} placeholder="outil, éducation, commerce"/></label>
               <label className="block space-y-1"><span className="text-xs font-medium">Téléphone pour vous contacter *</span><input required type="tel" value={ownerPhone} onChange={(e) => setOwnerPhone(e.target.value)} className={fieldClass} placeholder="+509 ..."/></label>
               <details className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-3"><summary className="cursor-pointer text-sm font-medium">Contacts à afficher sur la fiche (facultatif)</summary><div className="mt-3 grid gap-3 sm:grid-cols-2">{(['whatsapp','email','facebook','instagram','tiktok','other'] as const).map((key) => <label key={key} className="block space-y-1"><span className="text-xs capitalize">{key === 'other' ? 'Autre contact' : key}</span><input value={contacts[key]} onChange={(e) => setContacts((prev) => ({...prev,[key]:e.target.value}))} className={fieldClass} placeholder={key === 'email' ? 'contact@exemple.com' : 'https://…'}/></label>)}</div></details>
-              <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#FF6B35] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"><Send className="h-4 w-4"/>{busy ? "Veuillez patienter…" : editingId ? "Enregistrer les modifications" : "Envoyer ma demande"}</button>{editingId && <button type="button" onClick={cancelEditing} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm"><X className="h-4 w-4"/> Annuler la modification</button>}
+              <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#579FFF] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"><Send className="h-4 w-4"/>{busy ? "Veuillez patienter…" : editingId ? "Enregistrer les modifications" : "Envoyer ma demande"}</button>{editingId && <button type="button" onClick={cancelEditing} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm"><X className="h-4 w-4"/> Annuler la modification</button>}
             </form>
           </section>}
 
-          {user && emailVerified && items.length > 0 && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3"><h2 className="font-semibold">Mes demandes</h2>{items.map((item) => <details key={item.id} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-3 space-y-2"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold">{item.name}</span><span className="rounded-full bg-[#FF6B35]/10 px-2.5 py-1 text-xs text-[#FF6B35]">{statusLabel(item.status)}</span></summary><div className="mt-3 space-y-3"><a href={sanitizeHref(item.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#FF6B35]">Ouvrir le site <ExternalLink className="h-3 w-3"/></a><p className="text-sm">{item.description_short}</p>{item.description_long && <p className="text-xs opacity-70">{item.description_long}</p>}<p className="text-xs opacity-65">Catégorie : {item.category} · Offre : {item.pricing}</p><p className="text-xs opacity-65">Téléphone : {item.ownerPhone}</p>{item.adminNote && <p className="rounded-lg bg-[#FF6B35]/[0.07] p-3 text-sm">Message de Zack : {item.adminNote}</p>}{['pending_review','needs_changes'].includes(item.status) && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => startEditing(item)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white"><Pencil className="h-3.5 w-3.5"/> Modifier</button><button type="button" disabled={busy} onClick={() => handleDeleteRequest(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-600"><Trash2 className="h-3.5 w-3.5"/> Supprimer</button></div>}{item.status === 'payment_due' && <div className="space-y-2"><p className="text-xs opacity-70">Après contact avec Zack et paiement, saisissez votre référence ou le numéro de transaction.</p><input value={paymentRefs[item.id] || ''} onChange={(e) => setPaymentRefs((prev) => ({...prev,[item.id]:e.target.value}))} className={fieldClass} placeholder="Référence du paiement"/><button type="button" disabled={busy} onClick={() => handlePaymentReference(item)} className="rounded-xl bg-[#FF6B35] px-3 py-2 text-xs font-semibold text-white">Transmettre la référence</button></div>}{item.status === 'published' && <a href={sanitizeHref(item.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#FF6B35]">Voir mon site <ExternalLink className="h-3 w-3"/></a>}</div></details>)}</section>}
+          {user && emailVerified && items.length > 0 && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3"><h2 className="font-semibold">Mes demandes</h2>{items.map((item) => <details key={item.id} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-3 space-y-2"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold">{item.name}</span><span className="rounded-full bg-[#579FFF]/10 px-2.5 py-1 text-xs text-[#579FFF]">{statusLabel(item.status)}</span></summary><div className="mt-3 space-y-3"><a href={sanitizeHref(item.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#579FFF]">Ouvrir le site <ExternalLink className="h-3 w-3"/></a><p className="text-sm">{item.description_short}</p>{item.description_long && <p className="text-xs opacity-70">{item.description_long}</p>}<p className="text-xs opacity-65">Catégorie : {item.category} · Offre : {item.pricing}</p><p className="text-xs opacity-65">Téléphone : {item.ownerPhone}</p>{item.adminNote && <p className="rounded-lg bg-[#579FFF]/[0.07] p-3 text-sm">Message de Zack : {item.adminNote}</p>}{['pending_review','needs_changes'].includes(item.status) && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => startEditing(item)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#579FFF] px-3 py-2 text-xs font-semibold text-white"><Pencil className="h-3.5 w-3.5"/> Modifier</button><button type="button" disabled={busy} onClick={() => handleDeleteRequest(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-600"><Trash2 className="h-3.5 w-3.5"/> Supprimer</button></div>}{item.status === 'payment_due' && <div className="space-y-2"><p className="text-xs opacity-70">Après contact avec Zack et paiement, saisissez votre référence ou le numéro de transaction.</p><input value={paymentRefs[item.id] || ''} onChange={(e) => setPaymentRefs((prev) => ({...prev,[item.id]:e.target.value}))} className={fieldClass} placeholder="Référence du paiement"/><button type="button" disabled={busy} onClick={() => handlePaymentReference(item)} className="rounded-xl bg-[#579FFF] px-3 py-2 text-xs font-semibold text-white">Transmettre la référence</button></div>}{item.status === 'published' && <a href={sanitizeHref(item.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#579FFF]">Voir mon site <ExternalLink className="h-3 w-3"/></a>}</div></details>)}</section>}
         </div>
       </div>
     </main>
