@@ -452,7 +452,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
               {/* Contact Direct */}
               <div className="space-y-3">
                 <h2 className="font-display text-sm font-semibold">
-                  Contacter Zack
+                  Contacter Sitocarré
                 </h2>
                 <a
                   href={mailtoHref}
@@ -698,15 +698,15 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
               <Sparkles className="w-4 h-4 text-[#579FFF]" aria-hidden="true" />
               <div>
                 <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">La pépite à découvrir</h2>
-                <p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Un site sélectionné manuellement par Zack.</p>
+                <p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Un site sélectionné par Sitocarré.</p>
               </div>
             </div>
             <div className="rounded-2xl border border-[#579FFF]/25 bg-white dark:bg-[#191919] p-4 sm:p-5 flex flex-col sm:flex-row items-start gap-4">
               <SiteFavicon url={featuredSite.url} name={featuredSite.name} size="lg" />
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-[#579FFF]">{featuredSite.category} · Sélection Zack</p>
+                <p className="text-[10px] font-bold uppercase tracking-wide text-[#579FFF]">{featuredSite.category} · Sélection Sitocarré</p>
                 <h3 className="mt-1 font-display text-lg sm:text-xl font-semibold">{featuredSite.name}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70">{featuredSite.description_short || 'Un site choisi par Zack pour vous aider à découvrir une ressource utile.'}</p>
+                <p className="mt-2 text-sm leading-relaxed text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70">{featuredSite.description_short || 'Un site choisi par Sitocarré pour vous aider à découvrir une ressource utile.'}</p>
                 <button type="button" onClick={() => onNavigateSite(featuredSite.id)} className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#579FFF] px-3 py-2 text-xs font-semibold text-white hover:bg-[#438BE8]">Découvrir la fiche <ArrowRight className="w-3.5 h-3.5" /></button>
               </div>
             </div>
@@ -718,7 +718,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
           <section id="a-la-une" className="space-y-4">
             <div className="flex items-center gap-2 px-1">
               <Pin className="w-4 h-4 text-[#579FFF]" aria-hidden="true" />
-              <div><h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">Les pépites du web haïtien</h2><p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des sites utiles, sélectionnés et présentés par Zack.</p></div>
+              <div><h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">Les pépites du web haïtien</h2><p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des sites utiles, sélectionnés et présentés par Sitocarré.</p></div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
