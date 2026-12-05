@@ -58,16 +58,11 @@ function getInitialTheme(): 'light' | 'dark' {
     if (saved === 'dark' || saved === 'light') {
       return saved;
     }
-    if (
-      window.matchMedia &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches
-    ) {
-      return 'dark';
-    }
   } catch {
     // ignore storage errors
   }
-  return 'light';
+  // Sitocarré starts in dark mode unless the visitor has explicitly chosen a theme.
+  return 'dark';
 }
 
 function AppContent() {
