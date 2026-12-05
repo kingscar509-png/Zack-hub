@@ -252,11 +252,9 @@ export function PublicHub({
     [filteredSites, sections, pinnedSites]
   );
 
-  const featuredSite = !isSearching
-    ? sections
-      ? sites.find((site) => site.id === sections.featured_site_id)
-      : pinnedSites[0]
-    : undefined;
+  const featuredSite = sections
+    ? sites.find((site) => site.id === sections.featured_site_id)
+    : pinnedSites[0];
 
   const regularSites = useMemo(
     () => filteredSites.filter((site) =>
@@ -418,10 +416,10 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
               <nav aria-label="Explorer Sitocarré²" className="space-y-3">
                 <h2 className="font-display text-sm font-semibold">Explorer Sitocarré²</h2>
                 <div className="grid grid-cols-2 gap-2.5">
-                  <a href="#a-la-une" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setMenuOpen(false); }} className="flex min-h-[92px] flex-col items-start justify-between gap-3 rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 text-sm font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:-translate-y-0.5">
+                  <a href="#a-la-une" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setBrowseAll(true); setMenuOpen(false); }} className="flex min-h-[92px] flex-col items-start justify-between gap-3 rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 text-sm font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:-translate-y-0.5">
                     <Pin className="w-5 h-5 text-[#579FFF]" /><span>Les pépites du web haïtien</span>
                   </a>
-                  <a href="#pepite-a-decouvrir" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setMenuOpen(false); }} className="flex min-h-[92px] flex-col items-start justify-between gap-3 rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 text-sm font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:-translate-y-0.5">
+                  <a href="#pepite-a-decouvrir" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setBrowseAll(true); setMenuOpen(false); }} className="flex min-h-[92px] flex-col items-start justify-between gap-3 rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 text-sm font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:-translate-y-0.5">
                     <Sparkles className="w-5 h-5 text-[#579FFF]" /><span>La pépite à découvrir</span>
                   </a>
                   <a href="#catalogue" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setBrowseAll(true); setMenuOpen(false); }} className="flex min-h-[92px] flex-col items-start justify-between gap-3 rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 text-sm font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:-translate-y-0.5">
@@ -433,7 +431,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                     </summary>
                     <div className="mt-3 grid grid-cols-1 gap-1 border-t border-white/10 pt-2">
                       {(sections?.essential_categories ?? DEFAULT_ESSENTIAL_CATEGORIES).map((category) => (
-                        <button key={category} type="button" onClick={() => { setSearchQuery(''); setSelectedCategory(category); setSelectedPricing('all'); setMenuOpen(false); window.setTimeout(() => document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' }), 0); }} className="rounded-lg border border-white/5 px-2.5 py-2 text-left text-xs text-[#E5E5E5]/75 transition-colors hover:border-[#579FFF]/40 hover:bg-[#579FFF]/10 hover:text-white">{category}</button>
+                        <button key={category} type="button" onClick={() => { setSearchQuery(''); setSelectedCategory(category); setSelectedPricing('all'); setBrowseAll(true); setMenuOpen(false); window.setTimeout(() => document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' }), 0); }} className="rounded-lg border border-white/5 px-2.5 py-2 text-left text-xs text-[#E5E5E5]/75 transition-colors hover:border-[#579FFF]/40 hover:bg-[#579FFF]/10 hover:text-white">{category}</button>
                       ))}
                     </div>
                   </details>
@@ -724,7 +722,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
         {isSearching && <section id="catalogue" className="space-y-4">
           <div className="flex items-baseline justify-between px-1">
             <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">
-              {isSearching ? 'Sites ajoutés par Zack' : pepiteSites.length > 0 ? 'Autres sites & outils' : 'Explorer les sites'}
+              'Tous les sites haïtiens'
             </h2>
             <span className="text-xs font-medium text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 tabular-nums">
               {regularSites.length}{' '}
@@ -760,7 +758,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
               </button>
             </div>
           ) : regularSites.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
               {regularSites.map((site) => (
                 <SiteCard key={site.id} site={site} onOpen={onNavigateSite} />
               ))}
