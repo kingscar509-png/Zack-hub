@@ -9,17 +9,17 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#FAFAF8",
-  "theme_color": "#579FFF",
+  "background_color": "#121212",
+  "theme_color": "#121212",
   "icons": [
     {
-      "src": "/sitocarre-mark.svg",
+      "src": "/sitocarre-pwa.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/sitocarre-mark.svg",
+      "src": "/sitocarre-pwa.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "maskable"

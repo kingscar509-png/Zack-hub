@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://www.google.com" crossorigin />
     <link rel="dns-prefetch" href="//firestore.googleapis.com" />
-    <meta name="theme-color" content="#579FFF" />
+    <meta name="theme-color" content="#121212" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Sitocarré²" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" href="/sitocarre-mark.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/sitocarre-mark.svg" />
+    <link rel="icon" href="/sitocarre-pwa.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/sitocarre-pwa.svg" />
     <title>Sitocarré² — Trouvez plus, explorez mieux.</title>
     <meta
       name="description"
@@ -38,7 +38,7 @@
             document.documentElement.classList.add('dark');
           } else if (saved === 'light') {
             document.documentElement.classList.remove('dark');
-          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          } else {
             document.documentElement.classList.add('dark');
           }
         } catch (e) {}
