@@ -398,7 +398,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
 
             <aside
               aria-label="Menu contact et paramètres"
-              className="relative z-10 w-full max-w-sm h-full overflow-y-auto bg-[#FAFAF8] dark:bg-[#141414] border-l border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 p-6 flex flex-col gap-6 zack-drawer-panel"
+              className="relative z-10 w-full max-w-sm h-full overflow-y-auto bg-[#141414] text-[#E5E5E5] border-l border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 p-6 flex flex-col gap-6 zack-drawer-panel"
             >
               <div className="flex items-center justify-between pb-4 border-b border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
                 <span className="font-display text-lg font-bold">
@@ -415,38 +415,29 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
               </div>
 
               {/* Explorer Sitocarré² */}
-              <nav aria-label="Explorer Sitocarré²" className="space-y-3 rounded-xl border border-[#579FFF]/20 bg-white dark:bg-[#191919] p-3.5">
+              <nav aria-label="Explorer Sitocarré²" className="space-y-3">
                 <h2 className="font-display text-sm font-semibold">Explorer Sitocarré²</h2>
-                <a href="#a-la-une" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-[#579FFF]/8 hover:text-[#579FFF]">
-                  <Pin className="w-4 h-4" /> Les pépites du web haïtien
-                </a>
-                <a href="#pepite-a-decouvrir" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-[#579FFF]/8 hover:text-[#579FFF]">
-                  <Sparkles className="w-4 h-4" /> La pépite à découvrir
-                </a>
-                <details className="rounded-lg px-2.5 py-2">
-                  <summary className="cursor-pointer text-sm font-medium hover:text-[#579FFF]">Sites essentiels par besoin</summary>
-                  <div className="mt-2 grid grid-cols-1 gap-1 border-l border-[#579FFF]/25 pl-3">
-                    {(sections?.essential_categories ?? DEFAULT_ESSENTIAL_CATEGORIES).map((category) => (
-                      <button
-                        key={category}
-                        type="button"
-                        onClick={() => {
-                          setSearchQuery('');
-                          setSelectedCategory(category);
-                          setSelectedPricing('all');
-                          setMenuOpen(false);
-                          window.setTimeout(() => document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' }), 0);
-                        }}
-                        className="text-left rounded-md px-2 py-1.5 text-xs text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70 hover:text-[#579FFF] hover:bg-[#579FFF]/8"
-                      >
-                        {category}
-                      </button>
-                    ))}
-                  </div>
-                </details>
-                <a href="#catalogue" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-semibold hover:bg-[#579FFF]/8 hover:text-[#579FFF]">
-                  <Search className="w-4 h-4" /> Tous les sites
-                </a>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <a href="#a-la-une" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setMenuOpen(false); }} className="flex min-h-[92px] flex-col items-start justify-between gap-3 rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 text-sm font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:-translate-y-0.5">
+                    <Pin className="w-5 h-5 text-[#579FFF]" /><span>Les pépites du web haïtien</span>
+                  </a>
+                  <a href="#pepite-a-decouvrir" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setMenuOpen(false); }} className="flex min-h-[92px] flex-col items-start justify-between gap-3 rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 text-sm font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:-translate-y-0.5">
+                    <Sparkles className="w-5 h-5 text-[#579FFF]" /><span>La pépite à découvrir</span>
+                  </a>
+                  <a href="#catalogue" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setBrowseAll(true); setMenuOpen(false); }} className="flex min-h-[92px] flex-col items-start justify-between gap-3 rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 text-sm font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:-translate-y-0.5">
+                    <Search className="w-5 h-5 text-[#579FFF]" /><span>Tous les sites</span>
+                  </a>
+                  <details className="rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 transition-all hover:border-[#579FFF]">
+                    <summary className="flex min-h-[64px] cursor-pointer list-none flex-col justify-between gap-2 text-sm font-semibold">
+                      <SlidersHorizontal className="w-5 h-5 text-[#579FFF]" /><span>Sites essentiels par besoin</span>
+                    </summary>
+                    <div className="mt-3 grid grid-cols-1 gap-1 border-t border-white/10 pt-2">
+                      {(sections?.essential_categories ?? DEFAULT_ESSENTIAL_CATEGORIES).map((category) => (
+                        <button key={category} type="button" onClick={() => { setSearchQuery(''); setSelectedCategory(category); setSelectedPricing('all'); setMenuOpen(false); window.setTimeout(() => document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' }), 0); }} className="rounded-lg border border-white/5 px-2.5 py-2 text-left text-xs text-[#E5E5E5]/75 transition-colors hover:border-[#579FFF]/40 hover:bg-[#579FFF]/10 hover:text-white">{category}</button>
+                      ))}
+                    </div>
+                  </details>
+                </div>
               </nav>
 
               {/* Contact Direct */}
