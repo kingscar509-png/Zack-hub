@@ -123,7 +123,6 @@ export function PublicHub({
   }, [sponsoredSites, now]);
   const visibleSponsors = useMemo(() => sponsoredSites.filter((site) => site.expires_at.getTime() > now).sort((a, b) => SPONSOR_PLANS[b.plan].priority - SPONSOR_PLANS[a.plan].priority || a.created_at.getTime() - b.created_at.getTime()), [sponsoredSites, now]);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [sponsorOfferOpen, setSponsorOfferOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
@@ -482,27 +481,18 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                 )}
               </div>
 
-              <details className="rounded-xl border border-[#579FFF]/25 bg-white dark:bg-[#191919] p-3.5" open={sponsorOfferOpen} onToggle={(e) => setSponsorOfferOpen(e.currentTarget.open)}>
-                <summary className="cursor-pointer list-none flex items-center justify-between gap-3 text-sm font-semibold text-[#579FFF]">
-                  <span>Faites connaître mon projet</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </summary>
-                <div className="pt-3">
-                  <section aria-labelledby="sponsor-offer-title" className="rounded-2xl border border-[#579FFF]/25 bg-white dark:bg-[#191919] p-5 sm:p-6 space-y-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div><h2 id="sponsor-offer-title" className="font-display text-xl sm:text-2xl font-semibold tracking-tight">Faites connaître votre projet</h2><p className="mt-1 text-sm text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65">Référencez votre site de façon permanente, puis choisissez séparément une option de visibilité si vous le souhaitez.</p></div>
-                      <span className="text-xs font-semibold text-[#579FFF]">30 jours par forfait</span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      {(Object.keys(SPONSOR_PLANS) as (keyof typeof SPONSOR_PLANS)[]).map((key) => <div key={key} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-4"><h3 className="text-sm font-semibold">{SPONSOR_PLANS[key].label}</h3><p className="mt-1 text-lg font-bold text-[#579FFF]">{SPONSOR_PLANS[key].price} HTG <span className="text-[10px] font-normal text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">/ 30 jours</span></p><ul className="mt-2 space-y-1 text-[11px] text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65">{SPONSOR_PLANS[key].benefits.map((benefit) => <li key={benefit}>• {benefit}</li>)}</ul></div>)}
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 pt-4">
-                      <p className="text-xs leading-relaxed text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55 max-w-xl">L’inscription est permanente après acceptation et paiement unique. Sitocarré évalue votre site et vous contacte pour le tarif et les modalités de paiement. Les forfaits ci-dessus concernent uniquement la visibilité supplémentaire et ne sont pas obligatoires pour rester référencé.</p>
-                      <button type="button" onClick={onNavigateSubmission} className="inline-flex items-center gap-2 rounded-xl bg-[#579FFF] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#438BE8]"><Send className="w-4 h-4" /> Faire référencer mon site</button>
-                    </div>
-                  </section>
-                </div>
-              </details>
+              <details className="rounded-xl border border-[#579FFF              {/* Référencement permanent : accès direct au formulaire */}
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onNavigateSubmission();
+                }}
+                className="w-full inline-flex items-center justify-between gap-3 rounded-xl bg-[#579FFF] px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#438BE8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#141414]"
+              >
+                <span className="inline-flex items-center gap-2"><Send className="h-4 w-4" aria-hidden="true" /> Faire connaître mon projet</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
 
               {/* Réseaux Sociaux */}
               <div className="space-y-3 pt-4 border-t border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10">
