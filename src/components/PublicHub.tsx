@@ -666,9 +666,6 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
               </div>
             </details>
           </div>
-          <p className="text-xs sm:text-sm text-[#1F1F1F]/50 dark:text-[#E5E5E5]/50">
-            Explorez les sites, outils et projets haïtiens.
-          </p>
         </section>
         {matchedSponsors.length > 0 && (
           <section id="sites-sponsorises" className="space-y-4">
