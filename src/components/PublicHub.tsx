@@ -18,6 +18,7 @@ import {
   SlidersHorizontal,
   X,
   Youtube,
+  UserRound,
 } from 'lucide-react';
 import {
   ADMIN_EMAIL,
@@ -49,6 +50,7 @@ interface PublicHubProps {
   onToggleTheme: () => void;
   onNavigateAdmin: () => void;
   onNavigateSubmission: () => void;
+  onNavigateClientSpace: () => void;
   onNavigateSite: (siteId: string) => void;
 }
 
@@ -109,6 +111,7 @@ export function PublicHub({
   onToggleTheme,
   onNavigateAdmin,
   onNavigateSubmission,
+  onNavigateClientSpace,
   onNavigateSite,
 }: PublicHubProps) {
   const [now, setNow] = useState(Date.now());
@@ -478,6 +481,19 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                   </a>
                 )}
               </div>
+
+              {/* Accès à l’espace client */}
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onNavigateClientSpace();
+                }}
+                className="w-full inline-flex items-center justify-between gap-3 rounded-xl border border-[#579FFF]/35 bg-[#579FFF]/[0.08] px-4 py-3.5 text-sm font-semibold text-current transition-colors hover:bg-[#579FFF]/[0.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF]"
+              >
+                <span className="inline-flex items-center gap-2"><UserRound className="h-4 w-4 text-[#579FFF]" aria-hidden="true" /> Mon espace</span>
+                <ArrowRight className="h-4 w-4 text-[#579FFF]" aria-hidden="true" />
+              </button>
 
               {/* Référencement permanent : accès direct au formulaire */}
               <button
