@@ -633,6 +633,9 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
           <p className="text-xl sm:text-3xl font-semibold tracking-tight text-[#1F2937] dark:text-white">
             Trouvez plus, explorez mieux.
           </p>
+          <p className="text-xs sm:text-sm text-[#1F1F1F]/50 dark:text-[#E5E5E5]/50">
+            Explorez les sites, outils et projets utiles.
+          </p>
           <div className="flex w-full items-center gap-2">
             <div className="relative min-w-0 flex-1">
               <Search className="w-5 h-5 text-[#1F1F1F]/45 dark:text-[#E5E5E5]/45 absolute left-5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
