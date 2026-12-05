@@ -1,8 +1,8 @@
 {
   "id": "/",
   "name": "Sitocarré²",
-  "short_name": "Sitocarré²",
-  "description": "Trouvez plus, explorez mieux. Le moteur de recherche des sites haïtiens.",
+  "short_name": "Sitocarré",
+  "description": "Trouvez plus, explorez mieux. Découvrez des sites, outils et ressources utiles.",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
