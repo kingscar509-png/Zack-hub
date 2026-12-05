@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 Disallow: /zack-gestion-prive
-Sitemap: https://zack-hub.vercel.app/sitemap.xml
+Sitemap: https://sitocarre.vercel.app/sitemap.xml
