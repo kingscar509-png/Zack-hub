@@ -164,7 +164,7 @@ function AppContent() {
       window.history.pushState(openingSite ? { sitocarreFromHome: true } : {}, '', nextPath);
     }
     setRoute(resolveRoute());
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const returnToPreviousPage = () => {
@@ -187,7 +187,7 @@ function AppContent() {
           initialSites={sites}
           theme={theme}
           onToggleTheme={toggleTheme}
-          onNavigateHome={returnToPreviousPage}
+          onNavigateHome={() => navigateToPath('/')}
         />
       </Suspense>
     );
@@ -209,7 +209,7 @@ function AppContent() {
           fallbackSite={sites.find((s) => s.id === route.id) || null}
           theme={theme}
           onToggleTheme={toggleTheme}
-          onNavigateHome={() => navigateToPath('/')}
+          onNavigateHome={returnToPreviousPage}
         />
       </Suspense>
     );
