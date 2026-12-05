@@ -152,7 +152,7 @@ function AppContent() {
   }, []);
 
   const navigateToPath = (nextPath: string) => {
-    const openingSite = /^\\/site\\//.test(nextPath);
+    const openingSite = /^\/site\//.test(nextPath);
     if (openingSite) {
       try {
         sessionStorage.setItem('sitocarre-home-scroll', String(window.scrollY));
