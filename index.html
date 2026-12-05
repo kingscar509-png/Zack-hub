@@ -11,18 +11,12 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Sitocarré²" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" href="/sitocarre-pwa.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/sitocarre-pwa.svg" />
+    <link rel="icon" href="/sitocarre-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/sitocarre-192.png" />
     <title>Sitocarré² — Trouvez plus, explorez mieux.</title>
-    <meta
-      name="description"
-      content="Découvrez un catalogue sélectionné de sites web haïtiens, outils numériques et ressources utiles pour apprendre, trouver un emploi, entreprendre ou explorer l’agriculture."
-    />
+    <meta name="description" content="Découvrez un catalogue sélectionné de sites web haïtiens, outils numériques et ressources utiles pour apprendre, trouver un emploi, entreprendre ou explorer l’agriculture." />
     <meta property="og:title" content="Sitocarré² — Trouvez plus, explorez mieux." />
-    <meta
-      property="og:description"
-      content="Découvrez un catalogue sélectionné de sites web haïtiens, outils numériques et ressources utiles pour apprendre, trouver un emploi, entreprendre ou explorer l’agriculture."
-    />
+    <meta property="og:description" content="Découvrez un catalogue sélectionné de sites web haïtiens, outils numériques et ressources utiles pour apprendre, trouver un emploi, entreprendre ou explorer l’agriculture." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://zack-hub.vercel.app/" />
     <link rel="canonical" href="https://zack-hub.vercel.app/" />
@@ -34,13 +28,9 @@
       (function () {
         try {
           var saved = localStorage.getItem('zack-hub-theme');
-          if (saved === 'dark') {
-            document.documentElement.classList.add('dark');
-          } else if (saved === 'light') {
-            document.documentElement.classList.remove('dark');
-          } else {
-            document.documentElement.classList.add('dark');
-          }
+          if (saved === 'dark') document.documentElement.classList.add('dark');
+          else if (saved === 'light') document.documentElement.classList.remove('dark');
+          else document.documentElement.classList.add('dark');
         } catch (e) {}
       })();
     </script>
