@@ -76,7 +76,23 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
         setMessage('Connexion réussie. Vérifiez l’état de votre adresse e-mail pour continuer.');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible de créer ou ouvrir le compte.');
+      const authCode = err && typeof err === 'object' && 'code' in err
+        ? String((err as { code?: unknown }).code || '')
+        : '';
+      if (authCode === 'auth/email-already-in-use') {
+        setMode('login');
+        setError('Cette adresse e-mail possède déjà un compte Sitocarré. Le formulaire est passé en mode connexion : saisissez le mot de passe de ce compte. Si vous ne vous souvenez plus du mot de passe, contactez-nous pour obtenir de l’aide.');
+      } else if (authCode === 'auth/invalid-email') {
+        setError('Cette adresse e-mail n’est pas valide. Vérifiez-la puis réessayez.');
+      } else if (authCode === 'auth/weak-password') {
+        setError('Choisissez un mot de passe contenant au moins 8 caractères.');
+      } else if (authCode === 'auth/network-request-failed') {
+        setError('Connexion impossible à Firebase. Vérifiez votre connexion Internet puis réessayez.');
+      } else if (authCode === 'auth/too-many-requests') {
+        setError('Trop de tentatives ont été effectuées. Patientez quelques minutes avant de réessayer.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Impossible de créer ou ouvrir le compte.');
+      }
     } finally { setBusy(false); }
   };
 
