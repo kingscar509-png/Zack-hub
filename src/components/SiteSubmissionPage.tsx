@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { ArrowLeft, ExternalLink, LockKeyhole, MailCheck, Send, Pencil, Trash2, X, ClipboardList, Globe, Plus, Megaphone } from 'lucide-react';
+import { ArrowLeft, ExternalLink, LockKeyhole, MailCheck, Send, Pencil, Trash2, X, ClipboardList, Globe, Plus, Megaphone, Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { auth, createSiteApplicant, refreshApplicantVerification, sendApplicantVerificationAgain, signInSiteApplicant, signOutAdmin, submitSiteListing, subscribeMySiteSubmissions, submitSitePaymentReference, updateMySiteSubmission, deleteMySiteSubmission } from '../lib/firebase';
 import { FIXED_CATEGORIES, sanitizeHref } from '../types/hub';
 import type { SiteSubmission } from '../types/siteSubmission';
@@ -32,6 +32,7 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
   const [mode, setMode] = useState<'signup' | 'login'>('signup');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [accountPhone, setAccountPhone] = useState('');
   const [ownerPhone, setOwnerPhone] = useState('');
   const [name, setName] = useState('');
@@ -82,6 +83,8 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
       if (authCode === 'auth/email-already-in-use') {
         setMode('login');
         setError('Cette adresse e-mail possède déjà un compte Sitocarré. Le formulaire est passé en mode connexion : saisissez le mot de passe de ce compte. Si vous ne vous souvenez plus du mot de passe, contactez-nous pour obtenir de l’aide.');
+      } else if (authCode === 'auth/invalid-credential' || authCode === 'auth/wrong-password' || authCode === 'auth/user-not-found') {
+        setError('Adresse e-mail ou mot de passe incorrect. Vérifiez vos informations et réessayez.');
       } else if (authCode === 'auth/invalid-email') {
         setError('Cette adresse e-mail n’est pas valide. Vérifiez-la puis réessayez.');
       } else if (authCode === 'auth/weak-password') {
@@ -91,7 +94,7 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
       } else if (authCode === 'auth/too-many-requests') {
         setError('Trop de tentatives ont été effectuées. Patientez quelques minutes avant de réessayer.');
       } else {
-        setError(err instanceof Error ? err.message : 'Impossible de créer ou ouvrir le compte.');
+        setError('Une erreur est survenue. Vérifiez votre connexion et réessayez dans quelques instants.');
       }
     } finally { setBusy(false); }
   };
@@ -196,8 +199,8 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
         </section>}
 
         <div className="space-y-5">
-          {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-600">{error}</div>}
-          {message && <div role="status" className="rounded-xl border border-[#579FFF]/25 bg-[#579FFF]/5 p-3 text-sm">{message}</div>}
+          {error && <div role="alert" className="flex items-start gap-3 rounded-2xl border border-red-500/20 bg-white dark:bg-[#191919] p-4 shadow-sm"><span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-500/10 text-red-600"><AlertCircle className="h-5 w-5"/></span><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-red-600">Vérification nécessaire</p><p className="mt-1 text-sm leading-6 text-[#1F1F1F]/75 dark:text-[#E5E5E5]/75">{error}</p></div><button type="button" onClick={() => setError('')} aria-label="Fermer le message" className="rounded-lg p-1 opacity-50 hover:opacity-100"><X className="h-4 w-4"/></button></div>}
+          {message && <div role="status" className="flex items-start gap-3 rounded-2xl border border-[#579FFF]/20 bg-white dark:bg-[#191919] p-4 shadow-sm"><span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#579FFF]/10 text-[#579FFF]"><CheckCircle2 className="h-5 w-5"/></span><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-[#579FFF]">Information</p><p className="mt-1 text-sm leading-6 opacity-80">{message}</p></div><button type="button" onClick={() => setMessage('')} aria-label="Fermer le message" className="rounded-lg p-1 opacity-50 hover:opacity-100"><X className="h-4 w-4"/></button></div>}
 
           {!user && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 sm:p-6 space-y-4">
             <div className="flex gap-2 rounded-xl bg-[#FAFAF8] dark:bg-[#121212] p-1">
@@ -206,7 +209,7 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
             </div>
             <form onSubmit={handleAccount} className="space-y-3">
               <label className="block space-y-1"><span className="text-xs font-medium">Adresse e-mail</span><input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldClass} placeholder="vous@exemple.com"/></label>
-              <label className="block space-y-1"><span className="text-xs font-medium">Mot de passe</span><input required type="password" minLength={8} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} className={fieldClass} placeholder="8 caractères minimum"/></label>
+              <label className="block space-y-1"><span className="text-xs font-medium">Mot de passe</span><span className="relative block"><input required type={showPassword ? 'text' : 'password'} minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} className={`${fieldClass} pr-12`} placeholder={mode === 'signup' ? '8 caractères minimum' : 'Votre mot de passe'}/><button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} aria-pressed={showPassword} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-[#1F1F1F]/50 transition hover:text-[#579FFF] dark:text-[#E5E5E5]/50 dark:hover:text-[#579FFF]"><span className="sr-only">{showPassword ? 'Masquer' : 'Afficher'} le mot de passe</span>{showPassword ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}</button></span></label>
               {mode === 'signup' && <label className="block space-y-1"><span className="text-xs font-medium">Numéro de téléphone</span><input required type="tel" value={accountPhone} onChange={(e) => setAccountPhone(e.target.value)} className={fieldClass} placeholder="+509 ..."/></label>}
               <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#579FFF] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Veuillez patienter…' : mode === 'signup' ? 'Créer mon compte' : 'Me connecter'}<ArrowLeft className="h-4 w-4 rotate-180"/></button>{editingId && <button type="button" onClick={cancelEditing} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm"><X className="h-4 w-4"/> Annuler la modification</button>}
             </form>
