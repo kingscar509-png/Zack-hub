@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ExternalLink, Pin, Sparkles } from 'lucide-react';
-import { fetchSiteById } from '../lib/firebasePublic';
+import { fetchSiteById, fetchSponsoredSiteById } from '../lib/firebasePublic';
 import {
   buildWhatsAppUrl,
   extractDomainLabel,
@@ -29,32 +29,58 @@ export function SiteDetailPage({
   const [site, setSite] = useState<HubSite | null>(fallbackSite);
   const [loading, setLoading] = useState(!fallbackSite);
   const [error, setError] = useState<string | null>(null);
+  const [isSponsored, setIsSponsored] = useState(false);
 
   useEffect(() => {
     let active = true;
-    if (!fallbackSite) {
-      setLoading(true);
-    }
+    const sponsoredRoute = siteId.startsWith('sponsor-');
+    const recordId = sponsoredRoute ? siteId.slice('sponsor-'.length) : siteId;
+    setIsSponsored(sponsoredRoute);
+    setSite(sponsoredRoute ? null : fallbackSite);
+    setLoading(true);
     setError(null);
 
-    fetchSiteById(siteId)
-      .then((found) => {
-        if (!active) return;
-        if (found) {
-          setSite(found);
-        } else if (!fallbackSite) {
-          setSite(null);
+    const loadSite = async () => {
+      try {
+        if (sponsoredRoute) {
+          const found = await fetchSponsoredSiteById(recordId);
+          if (!active) return;
+          if (!found) {
+            setSite(null);
+          } else {
+            setSite({
+              id: `sponsor-${found.id}`,
+              name: found.name,
+              url: found.url,
+              description_short: found.description,
+              description_long: found.description,
+              category: found.category,
+              pricing: 'gratuit',
+              tags: [],
+              pinned: false,
+              is_mine: false,
+              order: 0,
+              owner_contacts: { ...found.contacts },
+            });
+          }
+        } else {
+          const found = await fetchSiteById(siteId);
+          if (!active) return;
+          setSite(found || fallbackSite);
         }
-        setLoading(false);
-      })
-      .catch(() => {
+      } catch {
         if (!active) return;
-        if (!fallbackSite) {
+        if (!sponsoredRoute && fallbackSite) {
+          setSite(fallbackSite);
+        } else {
           setError('Impossible de charger les détails de ce site.');
         }
-        setLoading(false);
-      });
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
 
+    void loadSite();
     return () => {
       active = false;
     };
@@ -142,7 +168,11 @@ export function SiteDetailPage({
                 </div>
               </div>
 
-              {pricingInfo && (
+              {isSponsored ? (
+                <span className="inline-flex items-center rounded-xl border border-[#579FFF]/25 bg-[#579FFF]/10 px-3 py-1.5 text-xs font-semibold text-[#357EDB] dark:text-[#8DBBFF] whitespace-nowrap shrink-0">
+                  Sponsorisé
+                </span>
+              ) : pricingInfo && (
                 <span
                   className={`inline-flex items-center rounded-xl border px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${pricingInfo.badgeClass}`}
                 >
