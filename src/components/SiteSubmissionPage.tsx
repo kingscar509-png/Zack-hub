@@ -32,7 +32,9 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
   const [mode, setMode] = useState<'signup' | 'login'>('signup');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [accountPhone, setAccountPhone] = useState('');
   const [ownerPhone, setOwnerPhone] = useState('');
   const [name, setName] = useState('');
@@ -94,6 +96,7 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
     setBusy(true); setError(''); setMessage('');
     try {
       if (mode === 'signup') {
+        if (password !== confirmPassword) throw new Error('Les deux mots de passe ne correspondent pas.');
         if (password.length < 8) throw new Error('Le mot de passe doit contenir au moins 8 caractères.');
         if (accountPhone.trim().length < 5) throw new Error('Saisissez un numéro de téléphone valide.');
         await createSiteApplicant(email, password);
@@ -240,6 +243,7 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
               <label className="block space-y-1"><span className="text-xs font-medium">Adresse e-mail</span><input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={fieldClass} placeholder="vous@exemple.com"/></label>
               {mode === 'login' && <div className="flex justify-end"><button type="button" disabled={busy} onClick={handlePasswordReset} className="text-xs font-medium text-[#579FFF] hover:underline disabled:opacity-50">Mot de passe oublié ?</button></div>}
               <label className="block space-y-1"><span className="text-xs font-medium">Mot de passe</span><span className="relative block"><input required type={showPassword ? 'text' : 'password'} minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} className={`${fieldClass} pr-12`} placeholder={mode === 'signup' ? '8 caractères minimum' : 'Votre mot de passe'}/><button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} aria-pressed={showPassword} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-[#1F1F1F]/50 transition hover:text-[#579FFF] dark:text-[#E5E5E5]/50 dark:hover:text-[#579FFF]"><span className="sr-only">{showPassword ? 'Masquer' : 'Afficher'} le mot de passe</span>{showPassword ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}</button></span></label>
+              {mode === 'signup' && <label className="block space-y-1"><span className="text-xs font-medium">Confirmer le mot de passe</span><span className="relative block"><input required type={showConfirmPassword ? 'text' : 'password'} minLength={8} autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={`${fieldClass} pr-12`} placeholder="Saisissez à nouveau le mot de passe"/><button type="button" onClick={() => setShowConfirmPassword((visible) => !visible)} aria-label={showConfirmPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} aria-pressed={showConfirmPassword} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-[#1F1F1F]/50 transition hover:text-[#579FFF] dark:text-[#E5E5E5]/50 dark:hover:text-[#579FFF]"><span className="sr-only">{showConfirmPassword ? 'Masquer' : 'Afficher'} le mot de passe</span>{showConfirmPassword ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}</button></span></label>}
               {mode === 'signup' && <label className="block space-y-1"><span className="text-xs font-medium">Numéro de téléphone</span><input required type="tel" value={accountPhone} onChange={(e) => setAccountPhone(e.target.value)} className={fieldClass} placeholder="+509 ..."/></label>}
               <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#579FFF] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Veuillez patienter…' : mode === 'signup' ? 'Créer mon compte' : 'Me connecter'}<ArrowLeft className="h-4 w-4 rotate-180"/></button>{editingId && <button type="button" onClick={cancelEditing} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm"><X className="h-4 w-4"/> Annuler la modification</button>}
             </form>
