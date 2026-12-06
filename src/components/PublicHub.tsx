@@ -327,12 +327,11 @@ export function PublicHub({
   const whatsappHref = whatsappNumber ? buildWhatsAppUrl(whatsappNumber) : '#';
 
 
-function SponsoredCard({ site }: { site: SponsoredSite }) {
+function SponsoredCard({ site, onOpen }: { site: SponsoredSite; onOpen: () => void }) {
   return (
-    <a
-      href={sanitizeHref(site.url)}
-      target="_blank"
-      rel="noopener noreferrer"
+    <button
+      type="button"
+      onClick={onOpen}
       className="group flex w-full items-center gap-3 rounded-xl border border-[#1F2937]/10 dark:border-white/10 bg-white dark:bg-[#191919] px-3.5 py-3 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#579FFF]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF]"
     >
       {site.image_url ? (
@@ -348,7 +347,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
         <p className="mt-1 truncate text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">{site.category}</p>
       </div>
       <ArrowRight className="h-4 w-4 shrink-0 text-[#579FFF] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-    </a>
+    </button>
   );
 }
 
@@ -426,32 +425,6 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
-
-              {/* Explorer Sitocarré² */}
-              <nav aria-label="Explorer Sitocarré²" className="space-y-3">
-                <h2 className="font-display text-sm font-semibold">Explorer Sitocarré²</h2>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <a href="#a-la-une" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setBrowseAll(true); setMenuOpen(false); }} className="flex min-h-[92px] flex-col items-start justify-between gap-3 rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 text-sm font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:-translate-y-0.5">
-                    <Pin className="w-5 h-5 text-[#579FFF]" /><span>Les pépites du web haïtien</span>
-                  </a>
-                  <a href="#pepite-a-decouvrir" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setBrowseAll(true); setMenuOpen(false); }} className="flex min-h-[92px] flex-col items-start justify-between gap-3 rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 text-sm font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:-translate-y-0.5">
-                    <Sparkles className="w-5 h-5 text-[#579FFF]" /><span>La pépite à découvrir</span>
-                  </a>
-                  <a href="#catalogue" onClick={() => { setSearchQuery(''); setSelectedCategory('all'); setSelectedPricing('all'); setBrowseAll(true); setMenuOpen(false); }} className="flex min-h-[92px] flex-col items-start justify-between gap-3 rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 text-sm font-semibold transition-all hover:border-[#579FFF] hover:bg-[#579FFF]/10 hover:-translate-y-0.5">
-                    <Search className="w-5 h-5 text-[#579FFF]" /><span>Tous les sites</span>
-                  </a>
-                  <details className="rounded-2xl border border-[#579FFF]/20 bg-[#191919] p-3.5 transition-all hover:border-[#579FFF]">
-                    <summary className="flex min-h-[64px] cursor-pointer list-none flex-col justify-between gap-2 text-sm font-semibold">
-                      <SlidersHorizontal className="w-5 h-5 text-[#579FFF]" /><span>Sites essentiels par besoin</span>
-                    </summary>
-                    <div className="mt-3 grid grid-cols-1 gap-1 border-t border-white/10 pt-2">
-                      {(sections?.essential_categories ?? DEFAULT_ESSENTIAL_CATEGORIES).map((category) => (
-                        <button key={category} type="button" onClick={() => { setSearchQuery(''); setSelectedCategory(category); setSelectedPricing('all'); setBrowseAll(true); setMenuOpen(false); window.setTimeout(() => document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' }), 0); }} className="rounded-lg border border-white/5 px-2.5 py-2 text-left text-xs text-[#E5E5E5]/75 transition-colors hover:border-[#579FFF]/40 hover:bg-[#579FFF]/10 hover:text-white">{category}</button>
-                      ))}
-                    </div>
-                  </details>
-                </div>
-              </nav>
 
               {/* Contact Direct */}
               <div className="space-y-3">
@@ -680,7 +653,7 @@ function SponsoredCard({ site }: { site: SponsoredSite }) {
               <div><h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">{isSearching ? 'Sites sponsorisés suggérés' : 'Sites sponsorisés'}</h2><p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des projets mis en avant sur Sitocarré²</p></div>
               <span className="text-[10px] text-[#1F1F1F]/50 dark:text-[#E5E5E5]/50">Contenu sponsorisé</span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{(isSearching ? matchedSponsors : matchedSponsors.slice(0, 3)).map((site) => <SponsoredCard key={site.id} site={site} />)}</div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{(isSearching ? matchedSponsors : matchedSponsors.slice(0, 3)).map((site) => <SponsoredCard key={site.id} site={site} onOpen={() => onNavigateSite(`sponsor-${site.id}`)} />)}</div>
           </section>
         )}
 

@@ -204,6 +204,16 @@ export async function fetchSiteById(siteId: string): Promise<HubSite | null> {
   return snap.exists() ? mapDocToSite(snap.id, snap.data(), 0) : null;
 }
 
+export async function fetchSponsoredSiteById(siteId: string): Promise<SponsoredSite | null> {
+  if (!siteId) return null;
+  const snap = await getDoc(doc(db, 'sponsored_sites', siteId));
+  if (!snap.exists()) return null;
+  const site = mapDocToSponsoredSite(snap.id, snap.data());
+  return site.status === 'active' && site.expires_at.getTime() > Date.now()
+    ? site
+    : null;
+}
+
 export function subscribeActiveSponsoredSites(
   onData: (sites: SponsoredSite[]) => void,
   onError?: (error: unknown) => void
