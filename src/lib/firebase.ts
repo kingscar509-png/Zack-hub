@@ -11,6 +11,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   sendEmailVerification,
+  sendPasswordResetEmail,
   reload,
   type Auth,
   type User,
@@ -725,6 +726,10 @@ export async function createSiteApplicant(email: string, password: string): Prom
 
 export async function signInSiteApplicant(email: string, password: string): Promise<void> {
   await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+}
+
+export async function resetSiteApplicantPassword(email: string): Promise<void> {
+  await sendPasswordResetEmail(auth, email.trim().toLowerCase());
 }
 
 export async function refreshApplicantVerification(): Promise<boolean> {
