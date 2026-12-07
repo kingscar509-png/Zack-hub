@@ -69,7 +69,7 @@ export default async function handler(req: any, res: any) {
 
     const paymentDoc = matches.docs[0];
     const payment = paymentDoc.data();
-    if (payment.status === "paid") return jsonResponse(res, 200, { received: true, state: "already_paid" });
+    if (["paid", "paid_manual_review", "paid_submission_missing"].includes(String(payment.status))) return jsonResponse(res, 200, { received: true, state: "already_processed" });
     if (!payment.sessionId) return jsonResponse(res, 503, { error: "Session de paiement introuvable." });
 
     // A signed webhook is only a notification: the current session is re-read from Tranzak.
@@ -101,36 +101,31 @@ export default async function handler(req: any, res: any) {
       const freshSubmission = await transaction.get(submissionRef);
       if (freshPayment.data()?.status === "paid") return;
 
-      if (!freshSubmission.exists) {
-        transaction.set(paymentDoc.ref, {
-          status: "paid_submission_missing",
-          transactionId: String(session.transaction_id || payment.transactionId || ""),
-          updatedAt: FieldValue.serverTimestamp(),
-        }, { merge: true });
-        return;
-      }
+      const submissionStatus = freshSubmission.exists
+        ? String(freshSubmission.data()?.status || "")
+        : "missing";
+      const canVerify = submissionStatus === "payment_due" || submissionStatus === "payment_submitted";
+      const finalPaymentStatus = !freshSubmission.exists
+        ? "paid_submission_missing"
+        : (!canVerify && submissionStatus !== "payment_verified" && submissionStatus !== "published")
+          ? "paid_manual_review"
+          : "paid";
 
-      const submissionStatus = String(freshSubmission.data()?.status || "");
       transaction.set(paymentDoc.ref, {
-        status: "paid",
+        status: finalPaymentStatus,
+        ...(finalPaymentStatus === "paid_manual_review" ? { submissionStatus } : {}),
         transactionId: String(session.transaction_id || payment.transactionId || ""),
         verifiedSessionStatus: String(session.status),
         paidAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       }, { merge: true });
 
-      if (submissionStatus === "payment_due" || submissionStatus === "payment_submitted") {
+      if (canVerify) {
         transaction.update(submissionRef, {
           status: "payment_verified",
           paymentReference: String(session.transaction_id || payment.reference),
           updatedAt: FieldValue.serverTimestamp(),
         });
-      } else if (submissionStatus !== "payment_verified" && submissionStatus !== "published") {
-        transaction.set(paymentDoc.ref, {
-          status: "paid_manual_review",
-          submissionStatus,
-          updatedAt: FieldValue.serverTimestamp(),
-        }, { merge: true });
       }
     });
 
