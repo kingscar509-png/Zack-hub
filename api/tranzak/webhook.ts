@@ -75,6 +75,14 @@ export default async function handler(req: any, res: any) {
     // A signed webhook is only a notification: the current session is re-read from Tranzak.
     const session = await tranzakRequest("GET", "/checkout-sessions/" + encodeURIComponent(String(payment.sessionId)));
     if (session.status !== "completed") return jsonResponse(res, 200, { received: true, state: "not_completed" });
+    if (session.reference && String(session.reference) !== String(payment.reference)) {
+      await paymentDoc.ref.set({ status: "reference_mismatch", updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      return jsonResponse(res, 200, { received: true, state: "manual_review" });
+    }
+    if (session.payment_method && String(session.payment_method) !== String(payment.paymentMethod)) {
+      await paymentDoc.ref.set({ status: "method_mismatch", updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+      return jsonResponse(res, 200, { received: true, state: "manual_review" });
+    }
 
     if (!amountsMatch(session, Number(payment.amount || 0))) {
       await paymentDoc.ref.set({
