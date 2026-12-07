@@ -37,7 +37,7 @@ export default async function handler(req: any, res: any) {
       return jsonResponse(res, 409, { error: "Cette demande n'est pas actuellement en attente de paiement." });
     }
 
-    const paymentRef = db.collection("payment_transactions").doc(submissionId + "_" + paymentMethod);
+    const paymentRef = db.collection("payment_transactions").doc(submissionId);
     const existingSnap = await paymentRef.get();
     if (existingSnap.exists) {
       const existing = existingSnap.data() || {};
@@ -45,6 +45,9 @@ export default async function handler(req: any, res: any) {
         return jsonResponse(res, 409, { error: "Cette demande a déjà été réglée." });
       }
       if (existing.status === "pending" && existing.sessionId && existing.checkoutUrl) {
+        if (existing.paymentMethod !== paymentMethod) {
+          return jsonResponse(res, 409, { error: "Un paiement est déjà en cours avec un autre moyen. Terminez-le ou attendez son expiration." });
+        }
         try {
           const session = await tranzakRequest("GET", "/checkout-sessions/" + encodeURIComponent(String(existing.sessionId)));
           if (["pending", "processing"].includes(String(session.status)) && typeof session.payment_url === "string") {
