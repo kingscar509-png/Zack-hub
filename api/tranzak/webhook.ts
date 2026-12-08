@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { FieldValue, getFirebaseServices, jsonResponse, tranzakRequest } from "../_lib/tranzak";
+import { failFinanceIntent, finishFinanceEvent, recordFinanceEvent, recordFinanceSuccess } from "../_lib/finance";
 
 export const config = { api: { bodyParser: false } };
 
@@ -53,6 +54,13 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
+    const financeEventId = await recordFinanceEvent({
+      eventId: transactionId + ":" + eventName,
+      eventType: eventName || "unknown",
+      reference,
+      transactionId,
+      paymentMethod: String(payload.data?.payment_method || ""),
+    });
     const { db } = getFirebaseServices();
     let paymentQuery = await db.collection("payment_transactions")
       .where("transactionId", "==", transactionId).limit(1).get();
@@ -62,6 +70,7 @@ export default async function handler(req: any, res: any) {
         .where("reference", "==", reference).limit(1).get();
     }
     if (paymentQuery.empty) {
+      if (financeEventId) await finishFinanceEvent(financeEventId, "ignored");
       return jsonResponse(res, 200, { received: true, ignored: "unknown_payment" });
     }
 
@@ -77,6 +86,8 @@ export default async function handler(req: any, res: any) {
     }
 
     if (eventName === "payment.failed") {
+      await failFinanceIntent(reference);
+      if (financeEventId) await finishFinanceEvent(financeEventId, "processed");
       await paymentDoc.ref.set({
         status: "failed",
         providerStatus: "failed",
@@ -85,6 +96,7 @@ export default async function handler(req: any, res: any) {
       return jsonResponse(res, 200, { received: true, state: "failed" });
     }
     if (eventName !== "payment.success") {
+      if (financeEventId) await finishFinanceEvent(financeEventId, "ignored");
       return jsonResponse(res, 200, { received: true, ignored: "unsupported_event" });
     }
 
@@ -122,6 +134,18 @@ export default async function handler(req: any, res: any) {
       }, { merge: true });
       return jsonResponse(res, 200, { received: true, state: "manual_review" });
     }
+
+    await recordFinanceSuccess({
+      reference,
+      transactionId,
+      amountMinor: Math.round(originalAmount * 100),
+      currency: "USD",
+      paymentMethod: String(payment.paymentMethod),
+      providerAmount: String(paymentData.amount || ""),
+      providerCurrency: String(paymentData.currency || ""),
+      conversion,
+    });
+    if (financeEventId) await finishFinanceEvent(financeEventId, "processed");
 
     const submissionRef = db.collection("site_submissions").doc(String(payment.submissionId));
     await db.runTransaction(async (transaction) => {
