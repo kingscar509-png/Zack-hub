@@ -36,6 +36,10 @@ Dans le tableau de bord Tranzak, section Developer :
 4. Générer une clé API de test \`tk_test_...\`.
 5. Copier le secret webhook \`whsec_...\`.
 
+Pour les essais Preview, configurer le webhook Tranzak vers l'alias stable de la branche :
+\`https://sitocarre-git-feat-tranzak-api-integration-zack-0b26.vercel.app/api/tranzak/webhook\`.
+Ne pas remplacer le webhook de production pendant les tests. L'URL de production \`https://sitocarre.vercel.app/api/tranzak/webhook\` ne sera activée qu'après validation et autorisation de mise en production.
+
 La signature webhook attendue est HMAC-SHA256 du corps brut, dans l'en-tête \`X-Tranzak-Signature\`. Les webhooks peuvent être renvoyés avec leur horodatage d'origine : l'application ne rejette donc pas une notification uniquement parce qu'elle est ancienne. Les doublons sont contrôlés avec l'identifiant de transaction et le statut Firestore.
 
 ## Endpoints
