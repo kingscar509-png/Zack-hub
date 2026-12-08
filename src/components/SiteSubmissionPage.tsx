@@ -211,7 +211,7 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
         },
         body: JSON.stringify({
           submissionId: item.id,
-          paymentMethod: paymentMethods[item.id] || 'card',
+          paymentMethod: paymentMethods[item.id] || 'moncash',
         }),
       });
       const result = await response.json();
@@ -315,9 +315,8 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
           </section>}
           {activeTab === 'requests' && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3"><h2 className="font-semibold">Mes demandes</h2>{items.length === 0 ? <p className="text-sm opacity-65">Tu n’as pas encore envoyé de demande. Utilise « Nouvelle demande » pour commencer.</p> : items.map((item) => <details key={item.id} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-3 space-y-2"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold">{item.name}</span><span className="rounded-full bg-[#579FFF]/10 px-2.5 py-1 text-xs text-[#579FFF]">{statusLabel(item.status)}</span></summary><div className="mt-3 space-y-3"><a href={sanitizeHref(item.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#579FFF]">Ouvrir le site <ExternalLink className="h-3 w-3"/></a><p className="text-sm">{item.description_short}</p>{item.description_long && <p className="text-xs opacity-70">{item.description_long}</p>}<p className="text-xs opacity-65">Catégorie : {item.category} · Offre : {item.pricing}</p><p className="text-xs opacity-65">Téléphone : {item.ownerPhone}</p>{item.adminNote && <p className="rounded-lg bg-[#579FFF]/[0.07] p-3 text-sm">Message de Sitocarré : {item.adminNote}</p>}{['pending_review','needs_changes'].includes(item.status) && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => { startEditing(item); setActiveTab('new'); }} className="inline-flex items-center gap-1.5 rounded-lg bg-[#579FFF] px-3 py-2 text-xs font-semibold text-white"><Pencil className="h-3.5 w-3.5"/> Modifier</button><button type="button" disabled={busy} onClick={() => handleDeleteRequest(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-600"><Trash2 className="h-3.5 w-3.5"/> Supprimer</button></div>}{item.status === 'payment_due' && <div className="space-y-3 rounded-xl border border-[#579FFF]/20 bg-[#579FFF]/[0.05] p-3">
   <div className="flex items-center gap-2"><CreditCard className="h-4 w-4 text-[#579FFF]"/><p className="text-sm font-semibold">Régler les 5,00 $ USD</p></div>
-  <p className="text-xs opacity-70">Choisis ton moyen de paiement. La confirmation sera vérifiée automatiquement avant la publication.</p>
+  <p className="text-xs opacity-70">Choisis MonCash ou NatCash. Les paiements par carte seront ajoutés dans une prochaine étape avec le formulaire sécurisé Tranzak.</p>
   <select value={paymentMethods[item.id] || 'card'} onChange={(e) => setPaymentMethods((prev) => ({ ...prev, [item.id]: e.target.value }))} className={fieldClass}>
-    <option value="card">Visa / Mastercard</option>
     <option value="moncash">MonCash</option>
     <option value="natcash">NatCash</option>
   </select>
