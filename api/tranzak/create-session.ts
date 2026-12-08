@@ -62,8 +62,32 @@ export default async function handler(req: any, res: any) {
       }
     }
 
-    if (existing.status === "creating" && Date.now() - Number(existing.updatedAtMs || 0) < 120000) {
-      return jsonResponse(res, 409, { error: "Une création de paiement est déjà en cours. Patientez deux minutes avant de réessayer." });
+    if (existing.status === "creating") {
+      const age = Date.now() - Number(existing.updatedAtMs || 0);
+      if (age < 120000) {
+        return jsonResponse(res, 409, { error: "Une création de paiement est déjà en cours. Patientez deux minutes avant de réessayer." });
+      }
+      if (existing.reference) {
+        try {
+          const previous = await tranzakRequest("GET", "/payments/reference/" + encodeURIComponent(String(existing.reference)));
+          await paymentRef.set({
+            transactionId: String(previous.transaction_id || ""),
+            providerStatus: String(previous.status || ""),
+            status: previous.status === "failed" ? "failed" : "pending",
+            checkoutUrl: typeof previous.payment_url === "string" ? previous.payment_url : "",
+            updatedAtMs: Date.now(),
+          }, { merge: true });
+          if (previous.status !== "failed") {
+            return jsonResponse(res, 409, {
+              error: "Un paiement précédent a été retrouvé chez Tranzak. Aucun nouveau paiement n'a été créé. Actualisez votre espace ou contactez le support si le lien n'est plus disponible.",
+            });
+          }
+        } catch (lookupError) {
+          if (Number((lookupError as any)?.statusCode) !== 404) {
+            return jsonResponse(res, 503, { error: "Impossible de vérifier la tentative précédente. Aucun nouveau paiement n'a été créé pour éviter un doublon." });
+          }
+        }
+      }
     }
 
     const attempt = Number(existing.attempt || 0) + 1;
