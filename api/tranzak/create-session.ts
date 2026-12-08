@@ -109,7 +109,7 @@ export default async function handler(req: any, res: any) {
 
     let financeIntentId = "";
     try {
-      financeIntentId = await createFinanceIntent({ firebaseUid: user.uid, submissionId, attempt, paymentMethod });
+      financeIntentId = await createFinanceIntent({ firebaseUid: user.uid, submissionId, attempt, paymentMethod, reference });
       await paymentRef.set({ financeIntentId }, { merge: true });
       const customerName =
         typeof user.name === "string" && user.name.trim()
