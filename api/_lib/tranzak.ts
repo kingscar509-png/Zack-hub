@@ -67,21 +67,17 @@ export function requireTranzakKey(): string {
 export async function tranzakRequest(
   method: "GET" | "POST",
   endpoint: string,
-  body?: Record<string, unknown>,
-  idempotencyKey?: string
+  body?: Record<string, unknown>
 ): Promise<Record<string, any>> {
-  const headers: Record<string, string> = {
-    "X-API-Key": requireTranzakKey(),
-    Accept: "application/json",
-    "Content-Type": "application/json",
-  };
-  if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
-
   let response: Response;
   try {
     response = await fetch(API_BASE + endpoint, {
       method,
-      headers,
+      headers: {
+        "X-Api-Key": requireTranzakKey(),
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
       ...(body ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(20000),
     });
@@ -99,10 +95,15 @@ export async function tranzakRequest(
     const error = new Error(
       typeof data.message === "string"
         ? data.message.slice(0, 240)
-        : "Tranzak a refusé la demande de paiement (HTTP " + response.status + ")."
+        : "Tranzak a refusé la demande (HTTP " + response.status + ")."
     );
-    (error as any).statusCode = response.status >= 500 ? 502 : 400;
+    (error as any).statusCode = response.status;
     throw error;
+  }
+
+  // POST /payments returns fields at the root; GET endpoints wrap them in data.
+  if (method === "GET" && data.data && typeof data.data === "object") {
+    return data.data as Record<string, any>;
   }
   return data;
 }
