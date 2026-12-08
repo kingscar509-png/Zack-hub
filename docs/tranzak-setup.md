@@ -19,9 +19,11 @@ Ajouter ces variables au projet Vercel \`sitocarre\`. Pour les premiers essais, 
 - \`TRANZAK_WEBHOOK_SECRET\` : secret webhook du site (préfixe \`whsec_\`).
 - \`FIREBASE_SERVICE_ACCOUNT_JSON\` : JSON complet d'un compte de service Firebase Admin du projet \`inspirational-accord-tdrm3\`.
 - \`FIREBASE_DATABASE_ID\` : \`ai-studio-zackhub-5a714107-c25e-497f-bd24-e2d91cf78a2f\`.
+- \`SUPABASE_URL\` : URL du projet Sitocarré² Finance (\`https://dkiuxebqmeiczmqvuakj.supabase.co\`).
+- \`SUPABASE_SECRET_KEY\` : clé secrète \`sb_secret_...\` créée dans Supabase, ou ancienne clé \`service_role\` si nécessaire. Secret exclusivement serveur.
 - \`TRANZAK_API_BASE\` (facultatif) : par défaut \`https://api.tranzak.co/api/gateway/v1\`.
 
-Ne jamais placer ces secrets dans le frontend, GitHub, un fichier public ou une conversation. Ne jamais envoyer la clé API ou le JSON du compte de service dans le chat.
+Ne jamais placer ces secrets dans le frontend, GitHub, un fichier public ou une conversation. Ne jamais envoyer la clé API Tranzak, la clé secrète Supabase ou le JSON du compte de service dans le chat. Dans Vercel, limiter toutes ces variables à Preview pendant les essais. \`SUPABASE_SECRET_KEY\` ne doit jamais porter un préfixe public tel que \`VITE_\` ou \`NEXT_PUBLIC_\`.
 
 ## Configuration du site Tranzak
 
