@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { ArrowLeft, ExternalLink, LockKeyhole, MailCheck, Send, Pencil, Trash2, X, ClipboardList, Globe, Plus, Megaphone, Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ExternalLink, LockKeyhole, MailCheck, Send, Pencil, Trash2, X, ClipboardList, Globe, Plus, Megaphone, Eye, EyeOff, AlertCircle, CheckCircle2, CreditCard } from 'lucide-react';
 import { auth, createSiteApplicant, refreshApplicantVerification, sendApplicantVerificationAgain, signInSiteApplicant, resetSiteApplicantPassword, signOutAdmin, submitSiteListing, subscribeMySiteSubmissions, submitSitePaymentReference, updateMySiteSubmission, deleteMySiteSubmission } from '../lib/firebase';
 import { FIXED_CATEGORIES, sanitizeHref } from '../types/hub';
 import type { SiteSubmission } from '../types/siteSubmission';
@@ -48,6 +48,7 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
   const [items, setItems] = useState<SiteSubmission[]>([]);
   const [activeTab, setActiveTab] = useState<'requests' | 'sites' | 'new'>(initialTab);
   const [paymentRefs, setPaymentRefs] = useState<Record<string, string>>({});
+  const [paymentMethods, setPaymentMethods] = useState<Record<string, string>>({});
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -196,6 +197,36 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
     finally { setBusy(false); }
   };
 
+  const handleStartPayment = async (item: SiteSubmission) => {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const current = auth.currentUser;
+      if (!current) throw new Error('Connectez-vous pour continuer.');
+      const token = await current.getIdToken(true);
+      const response = await fetch('/api/tranzak/create-session', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + token,
+        },
+        body: JSON.stringify({
+          submissionId: item.id,
+          paymentMethod: paymentMethods[item.id] || 'moncash',
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Impossible de démarrer le paiement.');
+      if (typeof result.checkoutUrl !== 'string' || !result.checkoutUrl.startsWith('https://')) {
+        throw new Error('Tranzak n’a pas fourni de lien de paiement valide.');
+      }
+      window.location.assign(result.checkoutUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Impossible de démarrer le paiement.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handlePaymentReference = async (item: SiteSubmission) => {
     setBusy(true); setError(''); setMessage('');
     try {
@@ -282,7 +313,16 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
               <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#579FFF] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"><Send className="h-4 w-4"/>{busy ? "Veuillez patienter…" : editingId ? "Enregistrer les modifications" : "Envoyer ma demande"}</button>{editingId && <button type="button" onClick={cancelEditing} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm"><X className="h-4 w-4"/> Annuler la modification</button>}
             </form>
           </section>}
-          {activeTab === 'requests' && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3"><h2 className="font-semibold">Mes demandes</h2>{items.length === 0 ? <p className="text-sm opacity-65">Tu n’as pas encore envoyé de demande. Utilise « Nouvelle demande » pour commencer.</p> : items.map((item) => <details key={item.id} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-3 space-y-2"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold">{item.name}</span><span className="rounded-full bg-[#579FFF]/10 px-2.5 py-1 text-xs text-[#579FFF]">{statusLabel(item.status)}</span></summary><div className="mt-3 space-y-3"><a href={sanitizeHref(item.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#579FFF]">Ouvrir le site <ExternalLink className="h-3 w-3"/></a><p className="text-sm">{item.description_short}</p>{item.description_long && <p className="text-xs opacity-70">{item.description_long}</p>}<p className="text-xs opacity-65">Catégorie : {item.category} · Offre : {item.pricing}</p><p className="text-xs opacity-65">Téléphone : {item.ownerPhone}</p>{item.adminNote && <p className="rounded-lg bg-[#579FFF]/[0.07] p-3 text-sm">Message de Sitocarré : {item.adminNote}</p>}{['pending_review','needs_changes'].includes(item.status) && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => { startEditing(item); setActiveTab('new'); }} className="inline-flex items-center gap-1.5 rounded-lg bg-[#579FFF] px-3 py-2 text-xs font-semibold text-white"><Pencil className="h-3.5 w-3.5"/> Modifier</button><button type="button" disabled={busy} onClick={() => handleDeleteRequest(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-600"><Trash2 className="h-3.5 w-3.5"/> Supprimer</button></div>}{item.status === 'payment_due' && <div className="space-y-2"><p className="text-xs opacity-70">Après contact avec Sitocarré et paiement, saisis ta référence ou ton numéro de transaction.</p><input value={paymentRefs[item.id] || ''} onChange={(e) => setPaymentRefs((prev) => ({ ...prev, [item.id]: e.target.value }))} className={fieldClass} placeholder="Référence du paiement"/><button type="button" disabled={busy} onClick={() => handlePaymentReference(item)} className="rounded-xl bg-[#579FFF] px-3 py-2 text-xs font-semibold text-white">Transmettre la référence</button></div>}</div></details>)}</section>}
+          {activeTab === 'requests' && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3"><h2 className="font-semibold">Mes demandes</h2>{items.length === 0 ? <p className="text-sm opacity-65">Tu n’as pas encore envoyé de demande. Utilise « Nouvelle demande » pour commencer.</p> : items.map((item) => <details key={item.id} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-3 space-y-2"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold">{item.name}</span><span className="rounded-full bg-[#579FFF]/10 px-2.5 py-1 text-xs text-[#579FFF]">{statusLabel(item.status)}</span></summary><div className="mt-3 space-y-3"><a href={sanitizeHref(item.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#579FFF]">Ouvrir le site <ExternalLink className="h-3 w-3"/></a><p className="text-sm">{item.description_short}</p>{item.description_long && <p className="text-xs opacity-70">{item.description_long}</p>}<p className="text-xs opacity-65">Catégorie : {item.category} · Offre : {item.pricing}</p><p className="text-xs opacity-65">Téléphone : {item.ownerPhone}</p>{item.adminNote && <p className="rounded-lg bg-[#579FFF]/[0.07] p-3 text-sm">Message de Sitocarré : {item.adminNote}</p>}{['pending_review','needs_changes'].includes(item.status) && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => { startEditing(item); setActiveTab('new'); }} className="inline-flex items-center gap-1.5 rounded-lg bg-[#579FFF] px-3 py-2 text-xs font-semibold text-white"><Pencil className="h-3.5 w-3.5"/> Modifier</button><button type="button" disabled={busy} onClick={() => handleDeleteRequest(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-600"><Trash2 className="h-3.5 w-3.5"/> Supprimer</button></div>}{item.status === 'payment_due' && <div className="space-y-3 rounded-xl border border-[#579FFF]/20 bg-[#579FFF]/[0.05] p-3">
+  <div className="flex items-center gap-2"><CreditCard className="h-4 w-4 text-[#579FFF]"/><p className="text-sm font-semibold">Régler les 5,00 $ USD</p></div>
+  <p className="text-xs opacity-70">Choisis MonCash ou NatCash. Les paiements par carte seront ajoutés dans une prochaine étape avec le formulaire sécurisé Tranzak.</p>
+  <select value={paymentMethods[item.id] || 'card'} onChange={(e) => setPaymentMethods((prev) => ({ ...prev, [item.id]: e.target.value }))} className={fieldClass}>
+    <option value="moncash">MonCash</option>
+    <option value="natcash">NatCash</option>
+  </select>
+  <button type="button" disabled={busy} onClick={() => handleStartPayment(item)} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#579FFF] px-3 py-2.5 text-xs font-semibold text-white disabled:opacity-50"><CreditCard className="h-4 w-4"/>{busy ? 'Préparation du paiement…' : 'Continuer vers le paiement sécurisé'}</button>
+  <details className="text-xs opacity-75"><summary className="cursor-pointer">J’ai déjà payé par un autre moyen</summary><div className="mt-2 space-y-2"><input value={paymentRefs[item.id] || ''} onChange={(e) => setPaymentRefs((prev) => ({ ...prev, [item.id]: e.target.value }))} className={fieldClass} placeholder="Référence du paiement"/><button type="button" disabled={busy} onClick={() => handlePaymentReference(item)} className="rounded-xl border border-[#579FFF]/30 px-3 py-2 text-xs font-semibold text-[#579FFF]">Transmettre la référence</button></div></details>
+</div>}</div></details>)}</section>}
           {activeTab === 'sites' && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-4"><div><h2 className="font-semibold">Mes sites</h2><p className="mt-1 text-xs opacity-65">Retrouve ici les sites acceptés et publiés sur Sitocarré².</p></div>{items.filter((item) => item.status === 'published' && item.publishedSiteId).length === 0 ? <div className="rounded-xl bg-[#579FFF]/[0.06] p-4 text-sm"><p className="font-medium">Aucun site publié pour le moment.</p><p className="mt-1 text-xs opacity-65">Lorsqu’une demande sera acceptée, payée et publiée, ton site apparaîtra automatiquement ici.</p></div> : items.filter((item) => item.status === 'published' && item.publishedSiteId).map((item) => <article key={item.id} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-4 space-y-3"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold">{item.name}</h3><p className="mt-1 text-xs opacity-65">{item.category} · {item.pricing}</p></div><span className="shrink-0 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-600">Publié</span></div><p className="text-sm opacity-80">{item.description_short}</p>{item.description_long && <details className="text-sm"><summary className="cursor-pointer text-[#579FFF]">Voir tous les détails</summary><p className="mt-2 whitespace-pre-wrap opacity-75">{item.description_long}</p></details>}<div className="flex flex-wrap gap-2">{item.tags.map((tag) => <span key={tag} className="rounded-full bg-[#579FFF]/10 px-2.5 py-1 text-xs text-[#579FFF]">#{tag}</span>)}</div><a href={sanitizeHref(item.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-[#579FFF]">Voir mon site <ExternalLink className="h-3.5 w-3.5"/></a><div className="rounded-xl bg-[#579FFF]/[0.07] p-4 space-y-2"><div className="flex items-center gap-2"><Megaphone className="h-4 w-4 text-[#579FFF]"/><p className="text-sm font-semibold">Développer la visibilité de mon site</p></div><p className="text-xs leading-5 opacity-70">Découvre bientôt les options sponsorisées pour mettre ton site davantage en avant dans les résultats et sur l’accueil de Sitocarré².</p><div className="grid gap-2 sm:grid-cols-3">{[{name:'Essentiel',desc:'Une présence sponsorisée'},{name:'Visibilité+',desc:'Une meilleure mise en avant'},{name:'Premium',desc:'La priorité de visibilité'}].map((plan) => <div key={plan.name} className="rounded-lg border border-[#579FFF]/15 bg-white/50 dark:bg-black/10 p-3"><p className="text-xs font-semibold">{plan.name}</p><p className="mt-1 text-[11px] opacity-65">{plan.desc}</p></div>)}</div><p className="text-[11px] opacity-55">Les tarifs et la demande de sponsoring seront activés dans une prochaine étape.</p></div></article>)}</section>}
           </>}
 
