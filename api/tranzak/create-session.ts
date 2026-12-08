@@ -1,4 +1,5 @@
 import { getFirebaseServices, jsonResponse, tranzakRequest, verifyFirebaseUser } from "../_lib/tranzak";
+import { createFinanceIntent, updateFinanceIntent } from "../_lib/finance";
 
 const LISTING_PRICE_USD = 5;
 const ALLOWED_METHODS = new Set(["moncash", "natcash"]);
@@ -106,7 +107,10 @@ export default async function handler(req: any, res: any) {
       createdAt: existing.createdAt || new Date(),
     }, { merge: true });
 
+    let financeIntentId = "";
     try {
+      financeIntentId = await createFinanceIntent({ firebaseUid: user.uid, submissionId, attempt, paymentMethod });
+      await paymentRef.set({ financeIntentId }, { merge: true });
       const customerName =
         typeof user.name === "string" && user.name.trim()
           ? user.name.trim().slice(0, 255)
@@ -137,6 +141,12 @@ export default async function handler(req: any, res: any) {
         throw new Error("Tranzak n'a pas retourné de lien de paiement valide.");
       }
 
+      await updateFinanceIntent(financeIntentId, {
+        status: "pending",
+        provider_reference: reference,
+        metadata: { payment_method: paymentMethod, attempt, tranzak_transaction_id: payment.transaction_id },
+      });
+
       await paymentRef.set({
         transactionId: payment.transaction_id,
         checkoutUrl: payment.payment_url,
@@ -150,6 +160,9 @@ export default async function handler(req: any, res: any) {
 
       return jsonResponse(res, 200, { checkoutUrl: payment.payment_url, reused: false });
     } catch (error) {
+      if (financeIntentId) {
+        try { await updateFinanceIntent(financeIntentId, { status: "failed" }); } catch { /* Keep the original payment error. */ }
+      }
       await paymentRef.set({
         status: "failed",
         error: error instanceof Error ? error.message.slice(0, 240) : "Erreur Tranzak",
