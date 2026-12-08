@@ -78,16 +78,18 @@ export default async function handler(req: any, res: any) {
     const payment = paymentDoc.data();
 
     if (["paid", "paid_manual_review", "paid_submission_missing"].includes(String(payment.status))) {
+      await finishFinanceEvent(financeEventId, "processed");
       return jsonResponse(res, 200, { received: true, state: "already_processed" });
     }
     if (String(payment.reference) !== reference) {
+      await finishFinanceEvent(financeEventId, "failed");
       await paymentDoc.ref.set({ status: "reference_mismatch", updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       return jsonResponse(res, 200, { received: true, state: "manual_review" });
     }
 
     if (eventName === "payment.failed") {
       await failFinanceIntent(reference);
-      if (financeEventId) await finishFinanceEvent(financeEventId, "processed");
+      await finishFinanceEvent(financeEventId, "processed");
       await paymentDoc.ref.set({
         status: "failed",
         providerStatus: "failed",
@@ -103,6 +105,7 @@ export default async function handler(req: any, res: any) {
     // The webhook is a notification only: re-read the authoritative payment object.
     const paymentData = await tranzakRequest("GET", "/payments/" + encodeURIComponent(transactionId));
     if (paymentData.status !== "completed") {
+      await finishFinanceEvent(financeEventId, "ignored");
       return jsonResponse(res, 200, { received: true, state: "not_completed" });
     }
     if (
@@ -110,6 +113,7 @@ export default async function handler(req: any, res: any) {
       String(paymentData.reference) !== reference ||
       String(paymentData.payment_method || "") !== String(payment.paymentMethod)
     ) {
+      await finishFinanceEvent(financeEventId, "failed");
       await paymentDoc.ref.set({ status: "provider_identity_mismatch", updatedAt: FieldValue.serverTimestamp() }, { merge: true });
       return jsonResponse(res, 200, { received: true, state: "manual_review" });
     }
@@ -125,6 +129,7 @@ export default async function handler(req: any, res: any) {
       Math.abs(originalAmount - Number(payment.amount || 0)) >= 0.01 ||
       originalCurrency !== "USD"
     ) {
+      await finishFinanceEvent(financeEventId, "failed");
       await paymentDoc.ref.set({
         status: "amount_mismatch",
         verifiedStatus: String(paymentData.status),
