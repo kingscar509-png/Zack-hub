@@ -141,14 +141,38 @@ Deno.serve(async (req: Request) => {
       if (existing.firebase_uid !== firebaseUid) {
         return json({ error: "Clé idempotente déjà utilisée." }, 409, cors.headers);
       }
-      const checkoutUrl = existing.metadata?.checkout_url;
-      if (checkoutUrl && ["pending", "processing"].includes(existing.status)) {
-        return json({
-          payment_intent_id: existing.id,
-          status: existing.status,
-          payment_url: checkoutUrl,
-          reused: true,
-        }, 200, cors.headers);
+      const metadata = existing.metadata ?? {};
+      if (["pending", "processing"].includes(existing.status)) {
+        if (metadata.payment_method === "card" && metadata.client_secret && metadata.publishable_key && metadata.provider_payment_intent_id && metadata.transaction_id) {
+          return json({
+            payment_intent_id: existing.id,
+            transaction_id: metadata.transaction_id,
+            status: existing.status,
+            amount: 5,
+            currency: "USD",
+            payment_method: "card",
+            provider: "tranzak",
+            card: {
+              client_secret: metadata.client_secret,
+              publishable_key: metadata.publishable_key,
+              payment_intent_id: metadata.provider_payment_intent_id,
+            },
+            reused: true,
+          }, 200, cors.headers);
+        }
+        if (metadata.checkout_url && metadata.transaction_id) {
+          return json({
+            payment_intent_id: existing.id,
+            transaction_id: metadata.transaction_id,
+            status: existing.status,
+            payment_url: metadata.checkout_url,
+            amount: metadata.actual_amount ?? 5,
+            currency: metadata.actual_currency ?? "USD",
+            payment_method: metadata.payment_method,
+            provider: "tranzak",
+            reused: true,
+          }, 200, cors.headers);
+        }
       }
       return json({
         error: "Une demande existe déjà avec cette clé. Vérifie son état avant de recommencer.",
@@ -281,8 +305,18 @@ Deno.serve(async (req: Request) => {
         metadata: {
           payment_method: paymentMethod,
           provider_environment: provider.environment,
-          ...(isCardPayment ? { provider_payment_intent_id: providerData.payment_intent_id } : { checkout_url: providerData.payment_url }),
-          provider_status: providerData.status ?? "processing",
+          ...(isCardPayment ? {
+            provider_payment_intent_id: providerData.payment_intent_id,
+            client_secret: providerData.client_secret,
+            publishable_key: providerData.publishable_key,
+            transaction_id: String(providerData.transaction_id),
+          } : {
+            checkout_url: providerData.payment_url,
+            transaction_id: String(providerData.transaction_id),
+          }),
+          actual_amount: actualAmount,
+          actual_currency: actualCurrency,
+          provider_status: providerData.status ?? (isCardPayment ? "requires_payment_method" : "processing"),
         },
       }),
     });
