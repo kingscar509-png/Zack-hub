@@ -261,29 +261,19 @@ export function PublicHub({
 
   const isSearching = Boolean(browseAll || searchQuery.trim() || selectedCategory !== 'all' || selectedPricing !== 'all');
 
-  const pinnedSites = useMemo(
-    () => filteredSites.filter((s) => s.pinned),
+  const paidListingSites = useMemo(
+    () => filteredSites.filter((site) => site.paid_listing),
     [filteredSites]
   );
 
-  const pepiteSites = useMemo(
-    () => sections
-      ? filteredSites.filter((site) => sections.pepite_site_ids.includes(site.id))
-      : pinnedSites,
-    [filteredSites, sections, pinnedSites]
+  const curatedSites = useMemo(
+    () => filteredSites.filter((site) => site.is_mine),
+    [filteredSites]
   );
 
-  const featuredSite = sections
-    ? sites.find((site) => site.id === sections.featured_site_id)
-    : pinnedSites[0];
-
   const regularSites = useMemo(
-    () => filteredSites.filter((site) =>
-      sections
-        ? !sections.pepite_site_ids.includes(site.id) && site.id !== featuredSite?.id
-        : !site.pinned
-    ),
-    [filteredSites, sections, featuredSite]
+    () => filteredSites.filter((site) => !site.paid_listing && !site.is_mine),
+    [filteredSites]
   );
 
   const socialItems = [
@@ -368,12 +358,12 @@ function SponsoredCard({ site, onOpen }: { site: SponsoredSite; onOpen: () => vo
             aria-label="Navigation principale"
             className="hidden md:flex items-center gap-6 text-sm font-medium text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70"
           >
-            {pinnedSites.length > 0 && (
+            {(paidListingSites.length > 0 || curatedSites.length > 0) && (
               <a
-                href="#a-la-une"
+                href="#selection-sitocarre"
                 className="hover:text-[#579FFF] transition-colors whitespace-nowrap shrink-0"
               >
-                À la une
+                Sélection
               </a>
             )}
             <a
@@ -670,39 +660,32 @@ function SponsoredCard({ site, onOpen }: { site: SponsoredSite; onOpen: () => vo
           </div>
         </section>}
 
-        {isSearching && featuredSite && (
-          <section id="pepite-a-decouvrir" className="space-y-4">
+        {paidListingSites.length > 0 && (
+          <section id="a-decouvrir" className="space-y-4">
             <div className="flex items-center gap-2 px-1">
               <Sparkles className="w-4 h-4 text-[#579FFF]" aria-hidden="true" />
               <div>
-                <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">La pépite à découvrir</h2>
-                <p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Un site sélectionné par Sitocarré.</p>
+                <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">À découvrir</h2>
+                <p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des sites référencés après validation de leur paiement.</p>
               </div>
             </div>
-            <div className="rounded-2xl border border-[#579FFF]/25 bg-white dark:bg-[#191919] p-4 sm:p-5 flex flex-col sm:flex-row items-start gap-4">
-              <SiteFavicon url={featuredSite.url} name={featuredSite.name} size="lg" />
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-[#579FFF]">{featuredSite.category} · Sélection Sitocarré</p>
-                <h3 className="mt-1 font-display text-lg sm:text-xl font-semibold">{featuredSite.name}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70">{featuredSite.description_short || 'Un site choisi par Sitocarré pour vous aider à découvrir une ressource utile.'}</p>
-                <button type="button" onClick={() => onNavigateSite(featuredSite.id)} className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#579FFF] px-3 py-2 text-xs font-semibold text-white hover:bg-[#438BE8]">Découvrir la fiche <ArrowRight className="w-3.5 h-3.5" /></button>
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {paidListingSites.map((site) => <SiteCard key={site.id} site={site} onOpen={onNavigateSite} />)}
             </div>
           </section>
         )}
 
-        {/* Section "À la une" (Pinned Sites in 2 Columns) */}
-        {isSearching && pepiteSites.some((site) => site.id !== featuredSite?.id) && (
-          <section id="a-la-une" className="space-y-4">
+        {curatedSites.length > 0 && (
+          <section id="selection-sitocarre" className="space-y-4">
             <div className="flex items-center gap-2 px-1">
               <Pin className="w-4 h-4 text-[#579FFF]" aria-hidden="true" />
-              <div><h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">Les pépites du web haïtien</h2><p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des sites utiles, sélectionnés et présentés par Sitocarré.</p></div>
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">Sélection de Sitocarré²</h2>
+                <p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des sites choisis et ajoutés personnellement par Sitocarré.</p>
+              </div>
             </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {pepiteSites.filter((site) => isSearching || site.id !== featuredSite?.id).map((site) => (
-                <SiteCard key={site.id} site={site} onOpen={onNavigateSite} />
-              ))}
+              {curatedSites.map((site) => <SiteCard key={site.id} site={site} onOpen={onNavigateSite} />)}
             </div>
           </section>
         )}
