@@ -32,7 +32,6 @@ import {
   type HubSite,
   type ProfileData,
   type SitePricing,
-  SPONSOR_PLANS,
   type SponsoredSite,
   type HubSections,
 } from '../types/hub';
@@ -80,17 +79,24 @@ function TikTokIcon({ className = 'w-4 h-4' }: { className?: string }) {
   );
 }
 
-function SiteCard({ site, onOpen }: { site: HubSite; onOpen: (siteId: string) => void }) {
+function SiteCard({ site, onOpen, featured = false }: { site: HubSite; onOpen: (siteId: string) => void; featured?: boolean }) {
   return (
     <button
       type="button"
       onClick={() => onOpen(site.id)}
-      className="group flex w-full items-center gap-3 text-left rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] px-3.5 py-3 shadow-sm hover:shadow-md hover:border-[#579FFF] hover:bg-[#579FFF]/[0.03] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF]"
+      className={featured
+        ? "group relative flex w-full min-h-[112px] items-center gap-4 overflow-hidden text-left rounded-2xl border-2 border-[#579FFF]/45 bg-white dark:bg-[#191919] px-4 py-4 shadow-[0_8px_28px_rgba(87,159,255,0.12)] hover:shadow-[0_12px_34px_rgba(87,159,255,0.2)] hover:border-[#579FFF] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF]"
+        : "group flex w-full items-center gap-3 text-left rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] px-3.5 py-3 shadow-sm hover:shadow-md hover:border-[#579FFF] hover:bg-[#579FFF]/[0.03] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF]"}
     >
-      <SiteFavicon url={site.url} name={site.name} size="sm" />
+      {featured && <span className="absolute left-0 top-0 h-full w-1.5 bg-[#579FFF]" aria-hidden="true" />}
+      <SiteFavicon url={site.url} name={site.name} size={featured ? "md" : "sm"} />
       <div className="min-w-0 flex-1">
-        <h3 className="text-sm font-semibold truncate group-hover:text-[#579FFF] transition-colors">{site.name}</h3>
-        <div className="mt-1 flex min-w-0 items-center gap-2">
+        <div className="mb-1.5 flex flex-wrap items-center gap-2">
+          <h3 className={featured ? "text-base font-bold truncate group-hover:text-[#579FFF] transition-colors" : "text-sm font-semibold truncate group-hover:text-[#579FFF] transition-colors"}>{site.name}</h3>
+          {featured && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#579FFF]/12 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[#357EDB] dark:text-[#8DBBFF]"><Check className="h-3 w-3" aria-hidden="true" /> Référencé</span>}
+        </div>
+        {featured && site.description_short && <p className="mb-2 line-clamp-2 text-xs leading-relaxed text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65">{site.description_short}</p>}
+        <div className="flex min-w-0 items-center gap-2">
           <p className="min-w-0 truncate text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">{site.category}</p>
           <span className="shrink-0 rounded-md border border-[#64748B]/20 bg-[#64748B]/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-[#475569] dark:text-[#CBD5E1]">{PRICING_META[site.pricing].label}</span>
         </div>
@@ -105,7 +111,6 @@ export function PublicHub({
   profileLoading,
   sites,
   sponsoredSites,
-  sections,
   loading,
   theme,
   onToggleTheme,
@@ -114,17 +119,6 @@ export function PublicHub({
   onNavigateClientSpace,
   onNavigateSite,
 }: PublicHubProps) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const nextExpiry = sponsoredSites.reduce(
-      (min, site) => site.expires_at.getTime() > now ? Math.min(min, site.expires_at.getTime()) : min,
-      Infinity
-    );
-    if (!Number.isFinite(nextExpiry)) return;
-    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(1000, nextExpiry - Date.now() + 50));
-    return () => window.clearTimeout(timer);
-  }, [sponsoredSites, now]);
-  const visibleSponsors = useMemo(() => sponsoredSites.filter((site) => site.expires_at.getTime() > now).sort((a, b) => SPONSOR_PLANS[b.plan].priority - SPONSOR_PLANS[a.plan].priority || a.created_at.getTime() - b.created_at.getTime()), [sponsoredSites, now]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
@@ -250,40 +244,21 @@ export function PublicHub({
     });
   }, [sites, searchQuery, selectedCategory, selectedPricing]);
 
-  const matchedSponsors = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return visibleSponsors.filter((site) => {
-      if (selectedCategory !== 'all' && site.category !== selectedCategory) return false;
-      if (!q) return true;
-      return [site.name, site.category].join(' ').toLowerCase().includes(q);
-    });
-  }, [visibleSponsors, searchQuery, selectedCategory]);
-
   const isSearching = Boolean(browseAll || searchQuery.trim() || selectedCategory !== 'all' || selectedPricing !== 'all');
 
-  const pinnedSites = useMemo(
-    () => filteredSites.filter((s) => s.pinned),
+  const paidListingSites = useMemo(
+    () => filteredSites.filter((site) => site.paid_listing || site.admin_discover),
     [filteredSites]
   );
 
-  const pepiteSites = useMemo(
-    () => sections
-      ? filteredSites.filter((site) => sections.pepite_site_ids.includes(site.id))
-      : pinnedSites,
-    [filteredSites, sections, pinnedSites]
+  const curatedSites = useMemo(
+    () => filteredSites.filter((site) => site.is_mine && !site.paid_listing && !site.admin_discover),
+    [filteredSites]
   );
 
-  const featuredSite = sections
-    ? sites.find((site) => site.id === sections.featured_site_id)
-    : pinnedSites[0];
-
   const regularSites = useMemo(
-    () => filteredSites.filter((site) =>
-      sections
-        ? !sections.pepite_site_ids.includes(site.id) && site.id !== featuredSite?.id
-        : !site.pinned
-    ),
-    [filteredSites, sections, featuredSite]
+    () => filteredSites.filter((site) => !site.paid_listing && !site.admin_discover && !site.is_mine),
+    [filteredSites]
   );
 
   const socialItems = [
@@ -327,30 +302,6 @@ export function PublicHub({
   const whatsappHref = whatsappNumber ? buildWhatsAppUrl(whatsappNumber) : '#';
 
 
-function SponsoredCard({ site, onOpen }: { site: SponsoredSite; onOpen: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="group flex w-full items-center gap-3 rounded-xl border border-[#1F2937]/10 dark:border-white/10 bg-white dark:bg-[#191919] px-3.5 py-3 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#579FFF]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF]"
-    >
-      {site.image_url ? (
-        <img src={sanitizeImageSrc(site.image_url)} alt="" className="h-10 w-10 shrink-0 rounded-xl object-cover border border-[#1F1F1F]/10 dark:border-white/10" />
-      ) : (
-        <SiteFavicon url={site.url} name={site.name} size="sm" />
-      )}
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="truncate text-sm font-semibold transition-colors group-hover:text-[#579FFF]">{site.name}</h3>
-          <span className="shrink-0 rounded-md border border-[#579FFF]/25 bg-[#579FFF]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#357EDB] dark:text-[#8DBBFF]">Sponsorisé</span>
-        </div>
-        <p className="mt-1 truncate text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">{site.category}</p>
-      </div>
-      <ArrowRight className="h-4 w-4 shrink-0 text-[#579FFF] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-    </button>
-  );
-}
-
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAF8] text-[#1F1F1F] dark:bg-[#121212] dark:text-[#E5E5E5] transition-colors duration-200">
       {/* Top Bar Contract: 3 zones */}
@@ -368,12 +319,12 @@ function SponsoredCard({ site, onOpen }: { site: SponsoredSite; onOpen: () => vo
             aria-label="Navigation principale"
             className="hidden md:flex items-center gap-6 text-sm font-medium text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70"
           >
-            {pinnedSites.length > 0 && (
+            {(paidListingSites.length > 0 || curatedSites.length > 0) && (
               <a
-                href="#a-la-une"
+                href="#selection-sitocarre"
                 className="hover:text-[#579FFF] transition-colors whitespace-nowrap shrink-0"
               >
-                À la une
+                Sélection
               </a>
             )}
             <a
@@ -647,18 +598,6 @@ function SponsoredCard({ site, onOpen }: { site: SponsoredSite; onOpen: () => vo
             </details>
           </div>
         </section>
-        {matchedSponsors.length > 0 && (
-          <section id="sites-sponsorises" className="space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-2 px-1">
-              <div><h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">{isSearching ? 'Sites sponsorisés suggérés' : 'Sites sponsorisés'}</h2><p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des projets mis en avant sur Sitocarré²</p></div>
-              <span className="text-[10px] text-[#1F1F1F]/50 dark:text-[#E5E5E5]/50">Contenu sponsorisé</span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{(isSearching ? matchedSponsors : matchedSponsors.slice(0, 3)).map((site) => <SponsoredCard key={site.id} site={site} onOpen={() => onNavigateSite(`sponsor-${site.id}`)} />)}</div>
-          </section>
-        )}
-
-
-
         {isSearching && <section aria-label="Filtres du catalogue" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
           <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} aria-label="Filtrer par catégorie" className="min-w-[190px] flex-1 px-3.5 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#579FFF]">
             <option value="all">Toutes les catégories</option>
@@ -670,39 +609,32 @@ function SponsoredCard({ site, onOpen }: { site: SponsoredSite; onOpen: () => vo
           </div>
         </section>}
 
-        {isSearching && featuredSite && (
-          <section id="pepite-a-decouvrir" className="space-y-4">
+        {paidListingSites.length > 0 && (
+          <section id="a-decouvrir" className="space-y-4">
             <div className="flex items-center gap-2 px-1">
               <Sparkles className="w-4 h-4 text-[#579FFF]" aria-hidden="true" />
               <div>
-                <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">La pépite à découvrir</h2>
-                <p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Un site sélectionné par Sitocarré.</p>
+                <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">À découvrir</h2>
+                <p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des sites sélectionnés pour être mis en avant.</p>
               </div>
             </div>
-            <div className="rounded-2xl border border-[#579FFF]/25 bg-white dark:bg-[#191919] p-4 sm:p-5 flex flex-col sm:flex-row items-start gap-4">
-              <SiteFavicon url={featuredSite.url} name={featuredSite.name} size="lg" />
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-[#579FFF]">{featuredSite.category} · Sélection Sitocarré</p>
-                <h3 className="mt-1 font-display text-lg sm:text-xl font-semibold">{featuredSite.name}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#1F1F1F]/70 dark:text-[#E5E5E5]/70">{featuredSite.description_short || 'Un site choisi par Sitocarré pour vous aider à découvrir une ressource utile.'}</p>
-                <button type="button" onClick={() => onNavigateSite(featuredSite.id)} className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#579FFF] px-3 py-2 text-xs font-semibold text-white hover:bg-[#438BE8]">Découvrir la fiche <ArrowRight className="w-3.5 h-3.5" /></button>
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {paidListingSites.map((site) => <SiteCard key={site.id} site={site} onOpen={onNavigateSite} featured />)}
             </div>
           </section>
         )}
 
-        {/* Section "À la une" (Pinned Sites in 2 Columns) */}
-        {isSearching && pepiteSites.some((site) => site.id !== featuredSite?.id) && (
-          <section id="a-la-une" className="space-y-4">
+        {curatedSites.length > 0 && (
+          <section id="selection-sitocarre" className="space-y-4">
             <div className="flex items-center gap-2 px-1">
               <Pin className="w-4 h-4 text-[#579FFF]" aria-hidden="true" />
-              <div><h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">Les pépites du web haïtien</h2><p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des sites utiles, sélectionnés et présentés par Sitocarré.</p></div>
+              <div>
+                <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">Sélection de Sitocarré²</h2>
+                <p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des sites choisis et ajoutés personnellement par Sitocarré.</p>
+              </div>
             </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {pepiteSites.filter((site) => isSearching || site.id !== featuredSite?.id).map((site) => (
-                <SiteCard key={site.id} site={site} onOpen={onNavigateSite} />
-              ))}
+              {curatedSites.map((site) => <SiteCard key={site.id} site={site} onOpen={onNavigateSite} />)}
             </div>
           </section>
         )}
@@ -754,7 +686,7 @@ function SponsoredCard({ site, onOpen }: { site: SponsoredSite; onOpen: () => vo
             </div>
           ) : (
             <div className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-6 text-center text-xs text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65">
-              Tous les résultats correspondants sont affichés dans « À la une » ci-dessus.
+              Tous les résultats correspondants sont affichés dans les sections « À découvrir » et « Sélection de Sitocarré² ».
             </div>
           )}
         </section>}

@@ -252,6 +252,8 @@ function mapDocToSite(id: string, data: Record<string, unknown>, idx: number): H
     tags: normalizeTags(data.tags),
     pinned: Boolean(data.pinned),
     is_mine: Boolean(data.is_mine),
+    paid_listing: Boolean(data.paid_listing),
+    admin_discover: Boolean(data.admin_discover),
     order: typeof data.order === 'number' ? data.order : idx + 1,
     owner_contacts: normalizeSiteOwnerContacts(data.owner_contacts),
   };
@@ -542,6 +544,8 @@ export async function saveHubDataToFirebase(
           tags: cleanTags,
           pinned: Boolean(site.pinned),
           is_mine: Boolean(site.is_mine),
+          paid_listing: Boolean(site.paid_listing),
+          admin_discover: Boolean(site.admin_discover),
           order: site.order,
           owner_contacts: cleanOwnerContacts,
           createdAt: serverTimestamp(),
@@ -572,6 +576,8 @@ export async function saveHubDataToFirebase(
           tags: cleanTags,
           pinned: Boolean(site.pinned),
           is_mine: Boolean(site.is_mine),
+          paid_listing: Boolean(site.paid_listing),
+          admin_discover: Boolean(site.admin_discover),
           order: site.order,
           owner_contacts: cleanOwnerContacts,
         });
@@ -953,6 +959,7 @@ export async function publishPaidSiteSubmission(request: SiteSubmission): Promis
     tags: normalizeTags(fresh.tags),
     pinned: false,
     is_mine: false,
+    paid_listing: true,
     order: Date.now() % 1000,
     owner_contacts: {
       whatsapp: fresh.contacts.whatsapp,

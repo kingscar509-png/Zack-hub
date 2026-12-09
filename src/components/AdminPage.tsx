@@ -876,7 +876,26 @@ export function AdminPage({
                             <button
                               type="button"
                               onClick={() =>
-                                handleUpdateSite(site.id, { is_mine: !site.is_mine })
+                                handleUpdateSite(site.id, {
+                                  admin_discover: !site.admin_discover,
+                                  is_mine: site.admin_discover ? site.is_mine : false,
+                                })
+                              }
+                              aria-pressed={Boolean(site.admin_discover)}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                                site.admin_discover
+                                  ? 'bg-[#579FFF] text-white border-[#579FFF]'
+                                  : 'bg-white dark:bg-[#191919] border-[#1F1F1F]/12 dark:border-[#E5E5E5]/12 hover:border-[#579FFF]'
+                              }`}
+                            >
+                              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>{site.admin_discover ? 'Retirer de À découvrir' : 'Ajouter à À découvrir · Gratuit'}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleUpdateSite(site.id, { is_mine: !site.is_mine, paid_listing: site.is_mine ? site.paid_listing : false })
                               }
                               className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                                 site.is_mine
