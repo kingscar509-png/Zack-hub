@@ -89,7 +89,7 @@ function SiteCard({ site, onOpen, featured = false }: { site: HubSite; onOpen: (
         : "group flex w-full items-center gap-3 text-left rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] px-3.5 py-3 shadow-sm hover:shadow-md hover:border-[#579FFF] hover:bg-[#579FFF]/[0.03] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF]"}
     >
       {featured && <span className="absolute left-0 top-0 h-full w-1.5 bg-[#579FFF]" aria-hidden="true" />}
-      <SiteFavicon url={site.url} name={site.name} size={featured ? "md" : "sm"} />
+      <SiteFavicon url={site.url} name={site.name} size={featured ? "lg" : "sm"} />
       <div className="min-w-0 flex-1">
         <div className="mb-1.5 flex flex-wrap items-center gap-2">
           <h3 className={featured ? "text-base font-bold truncate group-hover:text-[#579FFF] transition-colors" : "text-sm font-semibold truncate group-hover:text-[#579FFF] transition-colors"}>{site.name}</h3>
