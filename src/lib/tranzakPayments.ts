@@ -26,7 +26,8 @@ export async function createSitePublicationPayment(
   targetId: string,
   paymentMethod: SitePaymentMethod,
   customerName: string,
-  customerPhone: string
+  customerPhone: string,
+  idempotencyKey: string
 ): Promise<SitePaymentResult> {
   const user = auth.currentUser;
   if (!user || !user.emailVerified) {
@@ -49,7 +50,7 @@ export async function createSitePublicationPayment(
       customer_name: customerName.trim().slice(0, 100),
       customer_phone: customerPhone.trim(),
       target_id: targetId,
-      idempotency_key: `sitepub-${targetId}-${paymentMethod}-${crypto.randomUUID()}`,
+      idempotency_key: idempotencyKey,
     }),
   });
 
