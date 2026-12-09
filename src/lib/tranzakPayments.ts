@@ -1,7 +1,7 @@
 import { auth } from './firebase';
 
 const SUPABASE_URL =
-  import.meta.env.VITE_SUPABASE_URL || 'https://dkiuxebqmeiczmqvuakj.supabase.co';
+  import.meta.env.VITE_SUPABASE_URL || '';
 const SUPABASE_PUBLIC_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
 export type SitePaymentMethod = 'moncash' | 'natcash' | 'card';
@@ -33,7 +33,7 @@ export async function createSitePublicationPayment(
   if (!user || !user.emailVerified) {
     throw new Error('Connectez-vous avec une adresse e-mail vérifiée pour payer.');
   }
-  if (!SUPABASE_PUBLIC_KEY) {
+  if (!SUPABASE_URL || !SUPABASE_PUBLIC_KEY) {
     throw new Error('Configuration publique Supabase manquante pour les paiements.');
   }
 
