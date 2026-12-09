@@ -79,17 +79,24 @@ function TikTokIcon({ className = 'w-4 h-4' }: { className?: string }) {
   );
 }
 
-function SiteCard({ site, onOpen }: { site: HubSite; onOpen: (siteId: string) => void }) {
+function SiteCard({ site, onOpen, featured = false }: { site: HubSite; onOpen: (siteId: string) => void; featured?: boolean }) {
   return (
     <button
       type="button"
       onClick={() => onOpen(site.id)}
-      className="group flex w-full items-center gap-3 text-left rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] px-3.5 py-3 shadow-sm hover:shadow-md hover:border-[#579FFF] hover:bg-[#579FFF]/[0.03] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF]"
+      className={featured
+        ? "group relative flex w-full min-h-[112px] items-center gap-4 overflow-hidden text-left rounded-2xl border-2 border-[#579FFF]/45 bg-white dark:bg-[#191919] px-4 py-4 shadow-[0_8px_28px_rgba(87,159,255,0.12)] hover:shadow-[0_12px_34px_rgba(87,159,255,0.2)] hover:border-[#579FFF] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF]"
+        : "group flex w-full items-center gap-3 text-left rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] px-3.5 py-3 shadow-sm hover:shadow-md hover:border-[#579FFF] hover:bg-[#579FFF]/[0.03] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF]"}
     >
-      <SiteFavicon url={site.url} name={site.name} size="sm" />
+      {featured && <span className="absolute left-0 top-0 h-full w-1.5 bg-[#579FFF]" aria-hidden="true" />}
+      <SiteFavicon url={site.url} name={site.name} size={featured ? "md" : "sm"} />
       <div className="min-w-0 flex-1">
-        <h3 className="text-sm font-semibold truncate group-hover:text-[#579FFF] transition-colors">{site.name}</h3>
-        <div className="mt-1 flex min-w-0 items-center gap-2">
+        <div className="mb-1.5 flex flex-wrap items-center gap-2">
+          <h3 className={featured ? "text-base font-bold truncate group-hover:text-[#579FFF] transition-colors" : "text-sm font-semibold truncate group-hover:text-[#579FFF] transition-colors"}>{site.name}</h3>
+          {featured && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#579FFF]/12 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[#357EDB] dark:text-[#8DBBFF]"><Check className="h-3 w-3" aria-hidden="true" /> Référencé</span>}
+        </div>
+        {featured && site.description_short && <p className="mb-2 line-clamp-2 text-xs leading-relaxed text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65">{site.description_short}</p>}
+        <div className="flex min-w-0 items-center gap-2">
           <p className="min-w-0 truncate text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">{site.category}</p>
           <span className="shrink-0 rounded-md border border-[#64748B]/20 bg-[#64748B]/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-[#475569] dark:text-[#CBD5E1]">{PRICING_META[site.pricing].label}</span>
         </div>
