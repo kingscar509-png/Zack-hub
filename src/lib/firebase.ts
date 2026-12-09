@@ -252,6 +252,7 @@ function mapDocToSite(id: string, data: Record<string, unknown>, idx: number): H
     tags: normalizeTags(data.tags),
     pinned: Boolean(data.pinned),
     is_mine: Boolean(data.is_mine),
+    paid_listing: Boolean(data.paid_listing),
     order: typeof data.order === 'number' ? data.order : idx + 1,
     owner_contacts: normalizeSiteOwnerContacts(data.owner_contacts),
   };
