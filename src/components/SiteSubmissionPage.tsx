@@ -48,6 +48,10 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
   const [items, setItems] = useState<SiteSubmission[]>([]);
   const [activeTab, setActiveTab] = useState<'requests' | 'sites' | 'new'>(initialTab);
   const [paymentRefs, setPaymentRefs] = useState<Record<string, string>>({});
+  const [paymentMethod, setPaymentMethod] = useState<'NatCash' | 'MonCash'>('NatCash');
+  const [payerName, setPayerName] = useState('');
+  const [payerPhone, setPayerPhone] = useState('');
+  const [paymentDate, setPaymentDate] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -197,12 +201,26 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
   };
 
   const handlePaymentReference = async (item: SiteSubmission) => {
+    const reference = (paymentRefs[item.id] || '').trim();
+    if (!reference || !payerName.trim() || !payerPhone.trim() || !paymentDate) {
+      setError('Renseignez le nom du payeur, son numéro, la date du paiement et la référence de transaction.');
+      return;
+    }
+    const paymentDetails = [
+      'Moyen: ' + paymentMethod,
+      'Montant: 700 HTG',
+      'Nom du payeur: ' + payerName.trim(),
+      'Téléphone du payeur: ' + payerPhone.trim(),
+      'Date du paiement: ' + paymentDate,
+      'Référence de transaction: ' + reference,
+    ].join(' | ');
     setBusy(true); setError(''); setMessage('');
     try {
-      await submitSitePaymentReference(item.id, paymentRefs[item.id] || '');
-      setMessage('Votre référence de paiement a été transmise. Zack vérifiera le paiement avant la publication.');
+      await submitSitePaymentReference(item.id, paymentDetails);
+      setMessage('Vos informations de paiement ont été transmises. La publication sera activée uniquement après vérification effective du paiement.');
       setPaymentRefs((prev) => ({ ...prev, [item.id]: '' }));
-    } catch (err) { setError(err instanceof Error ? err.message : 'Impossible de transmettre la référence.'); }
+      setPayerName(''); setPayerPhone(''); setPaymentDate('');
+    } catch (err) { setError(err instanceof Error ? err.message : 'Impossible de transmettre les informations.'); }
     finally { setBusy(false); }
   };
 
@@ -218,16 +236,16 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
           <p className="text-sm leading-6 opacity-75">Soumets ton site pour qu’il soit évalué et ajouté au catalogue Sitocarré².</p>
           <div className="rounded-xl border border-[#579FFF]/25 bg-[#579FFF]/[0.07] p-4 text-sm leading-6">
             <p className="text-xs font-semibold uppercase tracking-wide text-[#579FFF]">Tarif unique de référencement</p>
-            <p className="mt-1 text-3xl font-bold tracking-tight">5,00 $ <span className="text-sm font-medium opacity-70">USD</span></p>
+            <p className="mt-1 text-3xl font-bold tracking-tight">700 <span className="text-sm font-medium opacity-70">HTG</span></p>
             <p className="mt-1 text-xs opacity-65">Paiement unique · Aucun renouvellement</p>
             <div className="my-3 border-t border-[#579FFF]/15" />
             <p className="font-semibold">Référencement permanent</p>
             <p className="mt-1 opacity-75">Après acceptation et paiement, ton site reste référencé sans abonnement de renouvellement. Les options de visibilité supplémentaire sont proposées séparément, après sa publication.</p>
           </div>
           <ol className="space-y-3 text-sm">
-            {['Créer un compte et vérifier votre e-mail','Envoyer les informations du site','Attendre l’évaluation de votre site','Régler les 5,00 $ USD après acceptation','Publication après vérification du paiement'].map((step, i) => <li key={step} className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#579FFF]/10 text-xs font-bold text-[#579FFF]">{i+1}</span><span className="opacity-80">{step}</span></li>)}
+            {['Créer un compte et vérifier votre e-mail','Envoyer les informations du site gratuitement','Attendre l’évaluation de votre site','Régler les 700 HTG après acceptation','Publication après vérification effective du paiement'].map((step, i) => <li key={step} className="flex gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#579FFF]/10 text-xs font-bold text-[#579FFF]">{i+1}</span><span className="opacity-80">{step}</span></li>)}
           </ol>
-          <p className="text-xs opacity-60">Le référencement coûte 5,00 $ USD, en paiement unique. Le paiement sera demandé uniquement après l’acceptation de votre site. Aucun paiement n’est demandé lors de l’envoi de la demande.</p>
+          <p className="text-xs opacity-60">L’envoi de votre demande est gratuit. Les 700 HTG sont demandés uniquement après acceptation du site. La publication intervient après vérification effective du paiement.</p>
         </section>}
 
         <div className="space-y-5">
@@ -282,7 +300,21 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
               <button disabled={busy} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#579FFF] px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"><Send className="h-4 w-4"/>{busy ? "Veuillez patienter…" : editingId ? "Enregistrer les modifications" : "Envoyer ma demande"}</button>{editingId && <button type="button" onClick={cancelEditing} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm"><X className="h-4 w-4"/> Annuler la modification</button>}
             </form>
           </section>}
-          {activeTab === 'requests' && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3"><h2 className="font-semibold">Mes demandes</h2>{items.length === 0 ? <p className="text-sm opacity-65">Tu n’as pas encore envoyé de demande. Utilise « Nouvelle demande » pour commencer.</p> : items.map((item) => <details key={item.id} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-3 space-y-2"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold">{item.name}</span><span className="rounded-full bg-[#579FFF]/10 px-2.5 py-1 text-xs text-[#579FFF]">{statusLabel(item.status)}</span></summary><div className="mt-3 space-y-3"><a href={sanitizeHref(item.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#579FFF]">Ouvrir le site <ExternalLink className="h-3 w-3"/></a><p className="text-sm">{item.description_short}</p>{item.description_long && <p className="text-xs opacity-70">{item.description_long}</p>}<p className="text-xs opacity-65">Catégorie : {item.category} · Offre : {item.pricing}</p><p className="text-xs opacity-65">Téléphone : {item.ownerPhone}</p>{item.adminNote && <p className="rounded-lg bg-[#579FFF]/[0.07] p-3 text-sm">Message de Sitocarré : {item.adminNote}</p>}{['pending_review','needs_changes'].includes(item.status) && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => { startEditing(item); setActiveTab('new'); }} className="inline-flex items-center gap-1.5 rounded-lg bg-[#579FFF] px-3 py-2 text-xs font-semibold text-white"><Pencil className="h-3.5 w-3.5"/> Modifier</button><button type="button" disabled={busy} onClick={() => handleDeleteRequest(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-600"><Trash2 className="h-3.5 w-3.5"/> Supprimer</button></div>}{item.status === 'payment_due' && <div className="space-y-2"><p className="text-xs opacity-70">Après contact avec Sitocarré et paiement, saisis ta référence ou ton numéro de transaction.</p><input value={paymentRefs[item.id] || ''} onChange={(e) => setPaymentRefs((prev) => ({ ...prev, [item.id]: e.target.value }))} className={fieldClass} placeholder="Référence du paiement"/><button type="button" disabled={busy} onClick={() => handlePaymentReference(item)} className="rounded-xl bg-[#579FFF] px-3 py-2 text-xs font-semibold text-white">Transmettre la référence</button></div>}</div></details>)}</section>}
+          {activeTab === 'requests' && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-3"><h2 className="font-semibold">Mes demandes</h2>{items.length === 0 ? <p className="text-sm opacity-65">Tu n’as pas encore envoyé de demande. Utilise « Nouvelle demande » pour commencer.</p> : items.map((item) => <details key={item.id} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-3 space-y-2"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span className="text-sm font-semibold">{item.name}</span><span className="rounded-full bg-[#579FFF]/10 px-2.5 py-1 text-xs text-[#579FFF]">{statusLabel(item.status)}</span></summary><div className="mt-3 space-y-3"><a href={sanitizeHref(item.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-[#579FFF]">Ouvrir le site <ExternalLink className="h-3 w-3"/></a><p className="text-sm">{item.description_short}</p>{item.description_long && <p className="text-xs opacity-70">{item.description_long}</p>}<p className="text-xs opacity-65">Catégorie : {item.category} · Offre : {item.pricing}</p><p className="text-xs opacity-65">Téléphone : {item.ownerPhone}</p>{item.adminNote && <p className="rounded-lg bg-[#579FFF]/[0.07] p-3 text-sm">Message de Sitocarré : {item.adminNote}</p>}{['pending_review','needs_changes'].includes(item.status) && <div className="flex flex-wrap gap-2"><button type="button" onClick={() => { startEditing(item); setActiveTab('new'); }} className="inline-flex items-center gap-1.5 rounded-lg bg-[#579FFF] px-3 py-2 text-xs font-semibold text-white"><Pencil className="h-3.5 w-3.5"/> Modifier</button><button type="button" disabled={busy} onClick={() => handleDeleteRequest(item)} className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-600"><Trash2 className="h-3.5 w-3.5"/> Supprimer</button></div>}{item.status === 'payment_due' && <div className="space-y-3 rounded-xl border border-[#579FFF]/20 bg-[#579FFF]/[0.05] p-4">
+                <div><p className="font-semibold text-sm">Paiement du référencement permanent : 700 HTG</p><p className="mt-1 text-xs opacity-70">Votre site a été accepté. Effectuez le paiement une seule fois avec l’un des moyens ci-dessous. Ne payez pas deux fois pour la même demande.</p></div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="rounded-lg bg-white/70 dark:bg-[#191919] p-3"><p className="text-xs font-semibold">NatCash</p><p className="mt-1 font-bold">+509 35190709</p></div>
+                  <div className="rounded-lg bg-white/70 dark:bg-[#191919] p-3"><p className="text-xs font-semibold">MonCash</p><p className="mt-1 font-bold">+509 34158914</p></div>
+                </div>
+                <p className="text-xs opacity-75">🌍 Vous vivez en dehors d’Haïti ? Contactez le propriétaire de Sitocarré² pour obtenir plus d’informations sur les moyens de paiement disponibles depuis votre pays.</p>
+                <label className="block space-y-1"><span className="text-xs font-medium">Moyen utilisé</span><select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as 'NatCash' | 'MonCash')} className={fieldClass}><option value="NatCash">NatCash</option><option value="MonCash">MonCash</option></select></label>
+                <label className="block space-y-1"><span className="text-xs font-medium">Nom complet du payeur</span><input value={payerName} onChange={(e) => setPayerName(e.target.value)} className={fieldClass} placeholder="Nom indiqué sur le compte mobile"/></label>
+                <label className="block space-y-1"><span className="text-xs font-medium">Numéro utilisé pour le paiement</span><input value={payerPhone} onChange={(e) => setPayerPhone(e.target.value)} className={fieldClass} placeholder="+509 ..."/></label>
+                <label className="block space-y-1"><span className="text-xs font-medium">Date du paiement</span><input type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} className={fieldClass}/></label>
+                <label className="block space-y-1"><span className="text-xs font-medium">Référence / numéro de transaction</span><input value={paymentRefs[item.id] || ''} onChange={(e) => setPaymentRefs((prev) => ({ ...prev, [item.id]: e.target.value }))} className={fieldClass} placeholder="Référence fournie par MonCash ou NatCash"/></label>
+                <p className="text-xs opacity-65">Après l’envoi, nous vérifierons la réception réelle des 700 HTG. Une capture d’écran seule ne confirme pas le paiement. Votre site ne sera publié qu’après confirmation manuelle.</p>
+                <button type="button" disabled={busy} onClick={() => handlePaymentReference(item)} className="rounded-xl bg-[#579FFF] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">J’ai payé — transmettre les informations</button>
+              </div>}</div></details>)}</section>}
           {activeTab === 'sites' && <section className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-5 space-y-4"><div><h2 className="font-semibold">Mes sites</h2><p className="mt-1 text-xs opacity-65">Retrouve ici les sites acceptés et publiés sur Sitocarré².</p></div>{items.filter((item) => item.status === 'published' && item.publishedSiteId).length === 0 ? <div className="rounded-xl bg-[#579FFF]/[0.06] p-4 text-sm"><p className="font-medium">Aucun site publié pour le moment.</p><p className="mt-1 text-xs opacity-65">Lorsqu’une demande sera acceptée, payée et publiée, ton site apparaîtra automatiquement ici.</p></div> : items.filter((item) => item.status === 'published' && item.publishedSiteId).map((item) => <article key={item.id} className="rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 p-4 space-y-3"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold">{item.name}</h3><p className="mt-1 text-xs opacity-65">{item.category} · {item.pricing}</p></div><span className="shrink-0 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-600">Publié</span></div><p className="text-sm opacity-80">{item.description_short}</p>{item.description_long && <details className="text-sm"><summary className="cursor-pointer text-[#579FFF]">Voir tous les détails</summary><p className="mt-2 whitespace-pre-wrap opacity-75">{item.description_long}</p></details>}<div className="flex flex-wrap gap-2">{item.tags.map((tag) => <span key={tag} className="rounded-full bg-[#579FFF]/10 px-2.5 py-1 text-xs text-[#579FFF]">#{tag}</span>)}</div><a href={sanitizeHref(item.url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-[#579FFF]">Voir mon site <ExternalLink className="h-3.5 w-3.5"/></a><div className="rounded-xl bg-[#579FFF]/[0.07] p-4 space-y-2"><div className="flex items-center gap-2"><Megaphone className="h-4 w-4 text-[#579FFF]"/><p className="text-sm font-semibold">Développer la visibilité de mon site</p></div><p className="text-xs leading-5 opacity-70">Découvre bientôt les options sponsorisées pour mettre ton site davantage en avant dans les résultats et sur l’accueil de Sitocarré².</p><div className="grid gap-2 sm:grid-cols-3">{[{name:'Essentiel',desc:'Une présence sponsorisée'},{name:'Visibilité+',desc:'Une meilleure mise en avant'},{name:'Premium',desc:'La priorité de visibilité'}].map((plan) => <div key={plan.name} className="rounded-lg border border-[#579FFF]/15 bg-white/50 dark:bg-black/10 p-3"><p className="text-xs font-semibold">{plan.name}</p><p className="mt-1 text-[11px] opacity-65">{plan.desc}</p></div>)}</div><p className="text-[11px] opacity-55">Les tarifs et la demande de sponsoring seront activés dans une prochaine étape.</p></div></article>)}</section>}
           </>}
 
