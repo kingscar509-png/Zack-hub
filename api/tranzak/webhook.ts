@@ -58,7 +58,7 @@ export default async function handler(req: any, res: any) {
     const upstream = await fetch(SUPABASE_WEBHOOK_URL, {
       method: "POST",
       headers,
-      body: rawBody,
+      body: new Uint8Array(rawBody).buffer,
       redirect: "manual",
       signal: AbortSignal.timeout(20_000),
     });
