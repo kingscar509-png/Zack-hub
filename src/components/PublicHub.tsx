@@ -32,7 +32,6 @@ import {
   type HubSite,
   type ProfileData,
   type SitePricing,
-  SPONSOR_PLANS,
   type SponsoredSite,
   type HubSections,
 } from '../types/hub';
@@ -113,17 +112,6 @@ export function PublicHub({
   onNavigateClientSpace,
   onNavigateSite,
 }: PublicHubProps) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const nextExpiry = sponsoredSites.reduce(
-      (min, site) => site.expires_at.getTime() > now ? Math.min(min, site.expires_at.getTime()) : min,
-      Infinity
-    );
-    if (!Number.isFinite(nextExpiry)) return;
-    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(1000, nextExpiry - Date.now() + 50));
-    return () => window.clearTimeout(timer);
-  }, [sponsoredSites, now]);
-  const visibleSponsors = useMemo(() => sponsoredSites.filter((site) => site.expires_at.getTime() > now).sort((a, b) => SPONSOR_PLANS[b.plan].priority - SPONSOR_PLANS[a.plan].priority || a.created_at.getTime() - b.created_at.getTime()), [sponsoredSites, now]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
@@ -249,15 +237,6 @@ export function PublicHub({
     });
   }, [sites, searchQuery, selectedCategory, selectedPricing]);
 
-  const matchedSponsors = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return visibleSponsors.filter((site) => {
-      if (selectedCategory !== 'all' && site.category !== selectedCategory) return false;
-      if (!q) return true;
-      return [site.name, site.category].join(' ').toLowerCase().includes(q);
-    });
-  }, [visibleSponsors, searchQuery, selectedCategory]);
-
   const isSearching = Boolean(browseAll || searchQuery.trim() || selectedCategory !== 'all' || selectedPricing !== 'all');
 
   const paidListingSites = useMemo(
@@ -315,30 +294,6 @@ export function PublicHub({
   const whatsappNumber = (profile.socials.whatsapp || '').trim();
   const whatsappHref = whatsappNumber ? buildWhatsAppUrl(whatsappNumber) : '#';
 
-
-function SponsoredCard({ site, onOpen }: { site: SponsoredSite; onOpen: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="group flex w-full items-center gap-3 rounded-xl border border-[#1F2937]/10 dark:border-white/10 bg-white dark:bg-[#191919] px-3.5 py-3 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#579FFF]/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#579FFF]"
-    >
-      {site.image_url ? (
-        <img src={sanitizeImageSrc(site.image_url)} alt="" className="h-10 w-10 shrink-0 rounded-xl object-cover border border-[#1F1F1F]/10 dark:border-white/10" />
-      ) : (
-        <SiteFavicon url={site.url} name={site.name} size="sm" />
-      )}
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="truncate text-sm font-semibold transition-colors group-hover:text-[#579FFF]">{site.name}</h3>
-          <span className="shrink-0 rounded-md border border-[#579FFF]/25 bg-[#579FFF]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#357EDB] dark:text-[#8DBBFF]">Sponsorisé</span>
-        </div>
-        <p className="mt-1 truncate text-[11px] text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">{site.category}</p>
-      </div>
-      <ArrowRight className="h-4 w-4 shrink-0 text-[#579FFF] transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-    </button>
-  );
-}
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAF8] text-[#1F1F1F] dark:bg-[#121212] dark:text-[#E5E5E5] transition-colors duration-200">
@@ -636,18 +591,6 @@ function SponsoredCard({ site, onOpen }: { site: SponsoredSite; onOpen: () => vo
             </details>
           </div>
         </section>
-        {matchedSponsors.length > 0 && (
-          <section id="sites-sponsorises" className="space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-2 px-1">
-              <div><h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">{isSearching ? 'Sites sponsorisés suggérés' : 'Sites sponsorisés'}</h2><p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des projets mis en avant sur Sitocarré²</p></div>
-              <span className="text-[10px] text-[#1F1F1F]/50 dark:text-[#E5E5E5]/50">Contenu sponsorisé</span>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{(isSearching ? matchedSponsors : matchedSponsors.slice(0, 3)).map((site) => <SponsoredCard key={site.id} site={site} onOpen={() => onNavigateSite(`sponsor-${site.id}`)} />)}</div>
-          </section>
-        )}
-
-
-
         {isSearching && <section aria-label="Filtres du catalogue" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-3.5">
           <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} aria-label="Filtrer par catégorie" className="min-w-[190px] flex-1 px-3.5 py-2.5 rounded-xl border border-[#1F1F1F]/15 dark:border-[#E5E5E5]/15 bg-[#FAFAF8] dark:bg-[#121212] text-sm focus:outline-none focus:border-[#579FFF]">
             <option value="all">Toutes les catégories</option>
