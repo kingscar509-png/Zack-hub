@@ -247,17 +247,17 @@ export function PublicHub({
   const isSearching = Boolean(browseAll || searchQuery.trim() || selectedCategory !== 'all' || selectedPricing !== 'all');
 
   const paidListingSites = useMemo(
-    () => filteredSites.filter((site) => site.paid_listing),
+    () => filteredSites.filter((site) => site.paid_listing || site.admin_discover),
     [filteredSites]
   );
 
   const curatedSites = useMemo(
-    () => filteredSites.filter((site) => site.is_mine),
+    () => filteredSites.filter((site) => site.is_mine && !site.paid_listing && !site.admin_discover),
     [filteredSites]
   );
 
   const regularSites = useMemo(
-    () => filteredSites.filter((site) => !site.paid_listing && !site.is_mine),
+    () => filteredSites.filter((site) => !site.paid_listing && !site.admin_discover && !site.is_mine),
     [filteredSites]
   );
 
@@ -615,7 +615,7 @@ export function PublicHub({
               <Sparkles className="w-4 h-4 text-[#579FFF]" aria-hidden="true" />
               <div>
                 <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-tight">À découvrir</h2>
-                <p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des sites référencés après validation de leur paiement.</p>
+                <p className="mt-1 text-xs text-[#1F1F1F]/55 dark:text-[#E5E5E5]/55">Des sites sélectionnés pour être mis en avant.</p>
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
