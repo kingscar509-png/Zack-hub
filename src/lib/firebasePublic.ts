@@ -96,6 +96,7 @@ function mapDocToSite(id: string, data: Record<string, unknown>, index: number):
     tags: normalizeTags(data.tags),
     pinned: Boolean(data.pinned),
     is_mine: Boolean(data.is_mine),
+    paid_listing: Boolean(data.paid_listing),
     order: typeof data.order === 'number' ? data.order : index + 1,
     owner_contacts: normalizeOwnerContacts(data.owner_contacts),
   };
