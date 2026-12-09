@@ -543,6 +543,7 @@ export async function saveHubDataToFirebase(
           tags: cleanTags,
           pinned: Boolean(site.pinned),
           is_mine: Boolean(site.is_mine),
+          paid_listing: Boolean(site.paid_listing),
           order: site.order,
           owner_contacts: cleanOwnerContacts,
           createdAt: serverTimestamp(),
@@ -573,6 +574,7 @@ export async function saveHubDataToFirebase(
           tags: cleanTags,
           pinned: Boolean(site.pinned),
           is_mine: Boolean(site.is_mine),
+          paid_listing: Boolean(site.paid_listing),
           order: site.order,
           owner_contacts: cleanOwnerContacts,
         });
