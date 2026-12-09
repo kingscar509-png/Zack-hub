@@ -953,6 +953,7 @@ export async function publishPaidSiteSubmission(request: SiteSubmission): Promis
     tags: normalizeTags(fresh.tags),
     pinned: false,
     is_mine: false,
+    paid_listing: true,
     order: Date.now() % 1000,
     owner_contacts: {
       whatsapp: fresh.contacts.whatsapp,
