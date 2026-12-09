@@ -619,7 +619,7 @@ export function PublicHub({
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {paidListingSites.map((site) => <SiteCard key={site.id} site={site} onOpen={onNavigateSite} />)}
+              {paidListingSites.map((site) => <SiteCard key={site.id} site={site} onOpen={onNavigateSite} featured />)}
             </div>
           </section>
         )}
