@@ -105,7 +105,6 @@ export function PublicHub({
   profileLoading,
   sites,
   sponsoredSites,
-  sections,
   loading,
   theme,
   onToggleTheme,
@@ -737,7 +736,7 @@ function SponsoredCard({ site, onOpen }: { site: SponsoredSite; onOpen: () => vo
             </div>
           ) : (
             <div className="rounded-2xl border border-[#1F1F1F]/10 dark:border-[#E5E5E5]/10 bg-white dark:bg-[#191919] p-6 text-center text-xs text-[#1F1F1F]/65 dark:text-[#E5E5E5]/65">
-              Tous les résultats correspondants sont affichés dans « À la une » ci-dessus.
+              Tous les résultats correspondants sont affichés dans les sections « À découvrir » et « Sélection de Sitocarré² ».
             </div>
           )}
         </section>}
