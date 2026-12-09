@@ -1,5 +1,3 @@
-import { jsonResponse } from "../_lib/tranzak";
-
 export const config = { api: { bodyParser: false } };
 
 const SUPABASE_WEBHOOK_URL =
