@@ -74,6 +74,7 @@ export interface HubSite {
   pinned: boolean;
   is_mine: boolean;
   paid_listing?: boolean;
+  admin_discover?: boolean;
   order: number;
   owner_contacts: SiteOwnerContacts;
   created_at?: string;
