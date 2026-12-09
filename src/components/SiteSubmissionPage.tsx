@@ -260,9 +260,10 @@ export function SiteSubmissionPage({ initialTab, onNavigateHome }: SiteSubmissio
   const handleStartPayment = async (item: SiteSubmission, paymentMethod: SitePaymentMethod) => {
     setBusy(true); setError(''); setMessage('');
     try {
-      const idempotencyKey = paymentAttemptKeys[item.id] || `sitepub-${item.id}-${paymentMethod}-${crypto.randomUUID()}`;
-      if (!paymentAttemptKeys[item.id]) {
-        setPaymentAttemptKeys((prev) => ({ ...prev, [item.id]: idempotencyKey }));
+      const attemptKey = `${item.id}:${paymentMethod}`;
+      const idempotencyKey = paymentAttemptKeys[attemptKey] || `sitepub-${item.id}-${paymentMethod}-${crypto.randomUUID()}`;
+      if (!paymentAttemptKeys[attemptKey]) {
+        setPaymentAttemptKeys((prev) => ({ ...prev, [attemptKey]: idempotencyKey }));
       }
       const payment = await createSitePublicationPayment(
         item.id,
