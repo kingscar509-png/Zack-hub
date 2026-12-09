@@ -118,6 +118,8 @@ service cloud.firestore {
           'tags',
           'pinned',
           'is_mine',
+          'paid_listing',
+          'admin_discover',
           'order',
           'owner_contacts',
           'createdAt'
@@ -131,6 +133,8 @@ service cloud.firestore {
         isValidTags(data.tags) &&
         data.pinned is bool &&
         data.is_mine is bool &&
+        (!('paid_listing' in data) || data.paid_listing is bool) &&
+        (!('admin_discover' in data) || data.admin_discover is bool) &&
         data.order is number && data.order >= 0 && data.order <= 1000 &&
         (!('owner_contacts' in data) || isValidContactsMap(data.owner_contacts)) &&
         data.createdAt is timestamp;
@@ -344,6 +348,8 @@ service cloud.firestore {
           'tags',
           'pinned',
           'is_mine',
+          'paid_listing',
+          'admin_discover',
           'order',
           'owner_contacts'
         ]);
