@@ -21,31 +21,62 @@ export interface ProfileData {
 export type SitePricing = 'gratuit' | 'freemium' | 'payant';
 
 export const FIXED_CATEGORIES = [
-  'IA',
-  'Outils',
-  'Apprentissage',
-  'Création',
-  'Développement',
-  'Productivité',
-  'Divertissement',
-  'Utilitaires',
-  'Design & Graphisme',
-  'Marketing & Business',
-  'Finance & Crypto',
-  'Santé & Bien-être',
-  'Éducation & Recherche',
-  'Sécurité & Vie privée',
-  'Emploi & Carrière',
+  'Intelligence artificielle',
+  'Éducation',
+  'Technologie',
   'Entrepreneuriat',
-  'Agriculture',
-  'Services publics',
+  'Finance',
+  'Emploi',
+  'Santé',
+  'Actualités',
+  'Divertissement',
   'Réseaux sociaux',
-  'Jeux',
-  'Mes projets',
-  'Autre',
+  'Shopping',
+  'Voyages',
+  'Sport',
+  'Jeux vidéo',
+  'Design',
+  'Marketing',
+  'Développement web',
+  'Productivité',
+  'Agriculture',
+  'Administration',
+  'Cybersécurité',
+  'Sciences',
+  'Immobilier',
+  'Cuisine',
+  'Culture',
 ] as const;
 
 export type SiteCategory = (typeof FIXED_CATEGORIES)[number];
+
+const LEGACY_CATEGORY_ALIASES: Record<string, SiteCategory> = {
+  'IA': 'Intelligence artificielle',
+  'Outils': 'Technologie',
+  'Apprentissage': 'Éducation',
+  'Création': 'Design',
+  'Développement': 'Développement web',
+  'Utilitaires': 'Technologie',
+  'Design & Graphisme': 'Design',
+  'Marketing & Business': 'Marketing',
+  'Finance & Crypto': 'Finance',
+  'Santé & Bien-être': 'Santé',
+  'Éducation & Recherche': 'Éducation',
+  'Sécurité & Vie privée': 'Cybersécurité',
+  'Emploi & Carrière': 'Emploi',
+  'Entrepreneuriat': 'Entrepreneuriat',
+  'Services publics': 'Administration',
+  'Jeux': 'Jeux vidéo',
+  'Mes projets': 'Entrepreneuriat',
+  'Art et culture': 'Culture',
+};
+
+export function normalizeSiteCategory(value: unknown): string {
+  if (typeof value !== 'string') return 'Autre';
+  const category = value.trim();
+  if (FIXED_CATEGORIES.includes(category as SiteCategory)) return category;
+  return LEGACY_CATEGORY_ALIASES[category] || 'Autre';
+}
 
 export interface SiteOwnerContacts {
   whatsapp: string;
@@ -213,20 +244,17 @@ export function normalizeHubSections(value: unknown): HubSections {
         .slice(0, 100)
     : [];
   const categories = Array.isArray(raw.essential_categories)
-    ? raw.essential_categories.filter(
-        (category): category is string =>
-          typeof category === 'string' &&
-          FIXED_CATEGORIES.includes(category as never) &&
-          category !== 'Autre' &&
-          category !== 'Mes projets'
-      ).filter((category, index, items) => items.indexOf(category) === index)
+    ? raw.essential_categories
+        .map((category) => normalizeSiteCategory(category))
+        .filter((category) => FIXED_CATEGORIES.includes(category as SiteCategory))
+        .filter((category, index, items) => items.indexOf(category) === index)
     : [...DEFAULT_ESSENTIAL_CATEGORIES];
   return {
     featured_site_id: typeof raw.featured_site_id === 'string'
       ? raw.featured_site_id.trim().slice(0, 128)
       : '',
     pepite_site_ids: pepiteIds,
-    essential_categories: categories.slice(0, 22),
+    essential_categories: categories.slice(0, FIXED_CATEGORIES.length),
   };
 }
 
