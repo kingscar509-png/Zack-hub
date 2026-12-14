@@ -19,7 +19,7 @@ import firebaseConfig from '../../firebase-applet-config.json';
 import {
   DEFAULT_PROFILE,
   EMPTY_SPONSOR_CONTACTS,
-  FIXED_CATEGORIES,
+  normalizeSiteCategory,
   type HubSite,
   type ProfileData,
   type SitePricing,
@@ -54,9 +54,7 @@ function normalizePricing(value: unknown): SitePricing {
 }
 
 function normalizeCategory(value: unknown): string {
-  return typeof value === 'string' && FIXED_CATEGORIES.includes(value as never)
-    ? value
-    : 'Autre';
+  return normalizeSiteCategory(value);
 }
 
 function normalizeTags(value: unknown): string[] {
